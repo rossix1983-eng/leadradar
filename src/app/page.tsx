@@ -8,12 +8,18 @@ import {
   CardDescription,
   CardContent,
 } from "@/components/ui/card";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 export default function Home() {
   return (
     <main className="min-h-screen bg-background-secondary text-foreground p-10">
-      <h1 className="font-display text-4xl font-bold tracking-tight">LeadRadar</h1>
-      <p className="text-muted-foreground mt-2">Design system preview</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="font-display text-4xl font-bold tracking-tight">LeadRadar</h1>
+          <p className="text-muted-foreground mt-2">Design system preview</p>
+        </div>
+        <ThemeToggle />
+      </div>
 
       <div className="mt-8 flex flex-wrap items-center gap-3">
         <Button>Primary</Button>
