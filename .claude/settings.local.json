@@ -16,7 +16,8 @@
       "Bash(npm run *)",
       "Bash(git add *)",
       "Bash(git commit *)",
-      "Bash(echo 'Task 1: complete \\(commit __TRACKED_VAR__, scaffold builds, strict on, @/* alias\\)')"
+      "Bash(echo 'Task 1: complete \\(commit __TRACKED_VAR__, scaffold builds, strict on, @/* alias\\)')",
+      "Bash(npx tsc *)"
     ]
   }
 }
