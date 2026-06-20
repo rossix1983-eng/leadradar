@@ -1,0 +1,343 @@
+import type {
+  DataClient,
+  OpportunityRepository,
+  DiscoveryRepository,
+  DashboardRepository,
+  CompetitorRepository,
+  CopilotRepository,
+  SettingsRepository,
+} from "../repositories";
+import type {
+  Opportunity,
+  Note,
+  Task,
+  Product,
+  PipelineStage,
+  CopilotMessage,
+  DashboardKpis,
+  TrendPoint,
+  FunnelStage,
+  PlatformShare,
+} from "../types";
+import {
+  seedOpportunities,
+  seedCompetitors,
+  seedCompany,
+  seedUsers,
+  seedApiKeys,
+  seedWebhooks,
+} from "./seed";
+
+/** Simulated network latency so loading states are exercised in the UI. */
+const delay = <T>(value: T, ms = 350): Promise<T> =>
+  new Promise((resolve) => setTimeout(() => resolve(value), ms));
+
+/** Deep clone so callers can never mutate the in-memory store by reference. */
+const clone = <T>(value: T): T => structuredClone(value);
+
+const newId = (prefix: string): string =>
+  `${prefix}-${Math.random().toString(36).slice(2, 8)}`;
+
+// In-memory mutable store, seeded once per module load.
+const opportunities: Opportunity[] = clone(seedOpportunities);
+
+const STAGE_ORDER: PipelineStage[] = [
+  "new",
+  "contacted",
+  "qualified",
+  "demo",
+  "negotiation",
+  "won",
+  "lost",
+];
+
+const STAGE_LABEL: Record<PipelineStage, string> = {
+  new: "Nouveau",
+  contacted: "Contacté",
+  qualified: "Qualifié",
+  demo: "Démonstration",
+  negotiation: "Négociation",
+  won: "Client gagné",
+  lost: "Client perdu",
+};
+
+function findOrThrow(id: string): Opportunity {
+  const found = opportunities.find((o) => o.id === id);
+  if (!found) throw new Error(`Opportunity ${id} introuvable`);
+  return found;
+}
+
+const opportunityRepository: OpportunityRepository = {
+  async list() {
+    return delay(clone(opportunities));
+  },
+  async get(id) {
+    const found = opportunities.find((o) => o.id === id);
+    return delay(found ? clone(found) : null);
+  },
+  async updateStage(id, stage) {
+    const target = findOrThrow(id);
+    target.pipelineStage = stage;
+    target.activities.push({
+      id: newId("act"),
+      opportunityId: id,
+      type: "stage",
+      summary: `Déplacé vers ${STAGE_LABEL[stage]}`,
+      at: new Date().toISOString(),
+    });
+    return delay(clone(target));
+  },
+  async addNote(id, body) {
+    const target = findOrThrow(id);
+    const note: Note = {
+      id: newId("note"),
+      body,
+      author: "Vous",
+      createdAt: new Date().toISOString(),
+    };
+    target.notes.push(note);
+    target.activities.push({
+      id: newId("act"),
+      opportunityId: id,
+      type: "note",
+      summary: "Note ajoutée",
+      at: note.createdAt,
+    });
+    return delay(clone(note));
+  },
+  async addTask(id, title, dueDate) {
+    const target = findOrThrow(id);
+    const task: Task = {
+      id: newId("task"),
+      opportunityId: id,
+      title,
+      dueDate,
+      done: false,
+    };
+    target.activities.push({
+      id: newId("act"),
+      opportunityId: id,
+      type: "system",
+      summary: `Tâche créée : ${title}`,
+      at: new Date().toISOString(),
+    });
+    return delay(clone(task));
+  },
+};
+
+const STOP_WORDS = new Set([
+  "the",
+  "and",
+  "for",
+  "with",
+  "your",
+  "you",
+  "www",
+  "com",
+  "https",
+  "http",
+  "une",
+  "des",
+  "les",
+  "pour",
+  "avec",
+]);
+
+function deriveKeywords(input: { url?: string; description?: string }): string[] {
+  const raw = `${input.url ?? ""} ${input.description ?? ""}`.toLowerCase();
+  const tokens = raw
+    .replace(/https?:\/\//g, " ")
+    .split(/[^a-zà-ÿ0-9]+/i)
+    .filter((t) => t.length > 2 && !STOP_WORDS.has(t));
+  const unique = Array.from(new Set(tokens)).slice(0, 4);
+  const base = unique.length > 0 ? unique : ["solution", "saas"];
+  return [
+    ...base.map((t) => `alternative ${t}`),
+    `meilleur outil ${base[0]}`,
+    `recommandation ${base[0]}`,
+    `avis ${base[0]}`,
+  ].slice(0, 6);
+}
+
+const discoveryRepository: DiscoveryRepository = {
+  async analyze(input) {
+    const host = input.url
+      ? input.url.replace(/^https?:\/\//, "").split("/")[0]
+      : "votre-produit.io";
+    const product: Product = {
+      id: newId("prod"),
+      url: input.url ?? "",
+      type: input.url?.includes("shopify")
+        ? "shopify"
+        : input.description
+          ? "service"
+          : "saas",
+      description:
+        input.description ??
+        `Offre analysée à partir de ${host}. Cible B2B à forte intention d'achat.`,
+      derivedICP: `Décideurs et équipes commerciales de PME/ETI évaluant une alternative à leurs outils actuels, autour de « ${host} ».`,
+      intentKeywords: deriveKeywords(input),
+      targetMarket: "PME & ETI B2B — équipes Sales / RevOps / Growth",
+    };
+    return delay(product);
+  },
+  async scan() {
+    // Surface the highest-intent prospects as "freshly scanned" results.
+    const results = clone(opportunities)
+      .sort((a, b) => b.intentScore - a.intentScore)
+      .slice(0, 12);
+    return delay(results, 600);
+  },
+};
+
+const dashboardRepository: DashboardRepository = {
+  async kpis() {
+    const detected = opportunities.length;
+    const won = opportunities.filter((o) => o.pipelineStage === "won").length;
+    const avgIntent =
+      opportunities.reduce((sum, o) => sum + o.intentScore, 0) / detected;
+    const kpis: DashboardKpis = {
+      prospectsDetected: detected,
+      conversionRate: Math.round((won / detected) * 1000) / 10,
+      monitoredConversations: 1840,
+      salesOpportunities: opportunities.filter(
+        (o) => !["won", "lost"].includes(o.pipelineStage),
+      ).length,
+      averageIntentScore: Math.round(avgIntent),
+    };
+    return delay(kpis);
+  },
+  async trends() {
+    const points: TrendPoint[] = [];
+    const today = new Date("2026-06-20T12:00:00Z");
+    for (let i = 13; i >= 0; i--) {
+      const date = new Date(today.getTime() - i * 86_400_000);
+      const wave = Math.sin((13 - i) / 2);
+      points.push({
+        date: date.toISOString().slice(0, 10),
+        prospects: Math.round(14 + wave * 5 + (13 - i) * 0.8),
+        conversations: Math.round(120 + wave * 30 + (13 - i) * 4),
+      });
+    }
+    return delay(points);
+  },
+  async funnel() {
+    const funnel: FunnelStage[] = STAGE_ORDER.filter((s) => s !== "lost").map(
+      (stage) => ({
+        stage,
+        count: opportunities.filter((o) => o.pipelineStage === stage).length,
+      }),
+    );
+    return delay(funnel);
+  },
+  async platforms() {
+    const counts = new Map<PlatformShare["platform"], number>();
+    for (const o of opportunities) {
+      counts.set(o.platform, (counts.get(o.platform) ?? 0) + 1);
+    }
+    const shares: PlatformShare[] = Array.from(counts, ([platform, count]) => ({
+      platform,
+      count,
+    })).sort((a, b) => b.count - a.count);
+    return delay(shares);
+  },
+  async topOpportunities() {
+    const top = clone(opportunities)
+      .sort((a, b) => b.intentScore - a.intentScore)
+      .slice(0, 5);
+    return delay(top);
+  },
+  async recentActivity() {
+    const activities = opportunities
+      .flatMap((o) => o.activities)
+      .sort((a, b) => +new Date(b.at) - +new Date(a.at))
+      .slice(0, 8)
+      .map((a) => ({ id: a.id, summary: a.summary, at: a.at }));
+    return delay(activities);
+  },
+};
+
+const competitorRepository: CompetitorRepository = {
+  async list() {
+    return delay(clone(seedCompetitors));
+  },
+  async get(id) {
+    const found = seedCompetitors.find((c) => c.id === id);
+    return delay(found ? clone(found) : null);
+  },
+};
+
+function composeCopilotReply(prompt: string): string {
+  const p = prompt.toLowerCase();
+  if (p.includes("email") || p.includes("e-mail")) {
+    return [
+      "Objet : Une piste pour transformer vos conversations en pipeline",
+      "",
+      "Bonjour,",
+      "",
+      "J'ai remarqué votre échange récent autour de la prospection à forte intention. " +
+        "LeadRadar identifie en temps réel les acheteurs qui expriment un besoin sur Reddit, X, " +
+        "YouTube et les forums — puis les score par probabilité de conversion.",
+      "",
+      "Seriez-vous ouvert à une démo de 15 minutes cette semaine ?",
+      "",
+      "Bien à vous,",
+    ].join("\n");
+  }
+  if (p.includes("objection")) {
+    return (
+      "Objection « c'est trop cher » → Recentrez sur le coût d'opportunité : chaque prospect à " +
+      "forte intention non contacté est gagné par un concurrent. Proposez un essai mesuré sur 14 jours " +
+      "avec un objectif de ROI clair (X opportunités qualifiées)."
+    );
+  }
+  if (p.includes("stratégie") || p.includes("strategy")) {
+    return (
+      "Stratégie suggérée : 1) prioriser les opportunités score > 85 et en fenêtre de renouvellement, " +
+      "2) personnaliser l'accroche avec l'extrait de conversation détecté, 3) enchaîner avec une démo " +
+      "ciblée sur leur point de douleur précis."
+    );
+  }
+  return (
+    "Voici une suggestion : appuyez-vous sur l'extrait de conversation détecté pour personnaliser " +
+    "votre approche, mettez en avant la détection d'intention en temps réel, et proposez une " +
+    "prochaine étape concrète (démo de 15 min). Précisez votre besoin (email, objection, argumentaire) " +
+    "pour une réponse plus ciblée."
+  );
+}
+
+const copilotRepository: CopilotRepository = {
+  async send(_history, prompt) {
+    const reply: CopilotMessage = {
+      id: newId("msg"),
+      role: "assistant",
+      content: composeCopilotReply(prompt),
+      at: new Date().toISOString(),
+    };
+    return delay(reply, 500);
+  },
+};
+
+const settingsRepository: SettingsRepository = {
+  async company() {
+    return delay(clone(seedCompany));
+  },
+  async users() {
+    return delay(clone(seedUsers));
+  },
+  async apiKeys() {
+    return delay(clone(seedApiKeys));
+  },
+  async webhooks() {
+    return delay(clone(seedWebhooks));
+  },
+};
+
+export const mockDataClient: DataClient = {
+  opportunities: opportunityRepository,
+  discovery: discoveryRepository,
+  dashboard: dashboardRepository,
+  competitors: competitorRepository,
+  copilot: copilotRepository,
+  settings: settingsRepository,
+};
