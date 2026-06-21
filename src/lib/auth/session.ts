@@ -1,0 +1,42 @@
+import { apiBaseUrl } from "@/lib/data/http/http";
+import { setToken, clearToken } from "./token";
+
+export async function signIn(email: string, password: string): Promise<void> {
+  const base = apiBaseUrl();
+  if (!base) {
+    setToken("mock-session");
+    return;
+  }
+  const res = await fetch(`${base}/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  if (!res.ok) throw new Error("Identifiants invalides");
+  const data = (await res.json()) as { accessToken: string };
+  setToken(data.accessToken);
+}
+
+export async function signUp(
+  name: string,
+  email: string,
+  password: string,
+): Promise<void> {
+  const base = apiBaseUrl();
+  if (!base) {
+    setToken("mock-session");
+    return;
+  }
+  const res = await fetch(`${base}/auth/register`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name, email, password }),
+  });
+  if (!res.ok) throw new Error("Inscription impossible (email déjà utilisé ?)");
+  const data = (await res.json()) as { accessToken: string };
+  setToken(data.accessToken);
+}
+
+export function signOut(): void {
+  clearToken();
+}

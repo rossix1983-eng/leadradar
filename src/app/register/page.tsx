@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { validateRegisterForm } from "@/lib/auth/validate";
+import { signUp } from "@/lib/auth/session";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -20,13 +21,18 @@ export default function RegisterPage() {
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const message = validateRegisterForm({ name, email, password, confirm });
     setError(message);
     if (!message) {
-      toast.success("Compte créé. Vérifiez votre email.");
-      router.push("/verify-email");
+      try {
+        await signUp(name, email, password);
+        toast.success("Compte créé. Vérifiez votre email.");
+        router.push("/verify-email");
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Inscription impossible.");
+      }
     }
   };
 
