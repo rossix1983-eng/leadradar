@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git checkout *)",
+      "Bash(cat \".superpowers/sdd/progress.md\")",
+      "Bash(ls \"C:/Users/RAPIDE COMPUTER/.claude/plugins/cache/claude-plugins-official/superpowers/6.0.3/skills/subagent-driven-development/scripts/\")",
+      "Bash(npm --version)",
+      "Read(//tmp/tmp.sIcvEaAFWF/**)",
+      "Bash(ps -W)",
+      "Bash(tasklist)",
+      "Bash(kill 1465)",
+      "Bash(kill 1463)",
+      "Bash(rm -rf node_modules)",
+      "Bash(rm -rf .next)",
+      "Bash(npm install *)",
+      "Bash(npm run *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(echo 'Task 1: complete \\(commit __TRACKED_VAR__, scaffold builds, strict on, @/* alias\\)')",
+      "Bash(npx tsc *)",
+      "Bash(npx --yes shadcn@latest init -d)",
+      "Bash(rm -f src/lib/utils/cn.ts)",
+      "Bash(rmdir src/lib/utils)",
+      "Bash(npx --yes shadcn@latest add input label select textarea card dialog dropdown-menu tooltip popover sonner badge tabs accordion table skeleton separator avatar sheet command scroll-area checkbox switch breadcrumb pagination -y -o)",
+      "Bash(rm -f src/components/ui/input-group.tsx)",
+      "Bash(npx --yes shadcn@latest add button input label select textarea card dialog dropdown-menu tooltip popover sonner badge tabs accordion table skeleton separator avatar sheet command scroll-area checkbox switch breadcrumb pagination -y -o)"
+    ]
+  }
+}

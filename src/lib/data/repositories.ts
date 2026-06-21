@@ -1,0 +1,64 @@
+import type {
+  Opportunity,
+  Product,
+  Competitor,
+  User,
+  Company,
+  ApiKey,
+  Webhook,
+  CopilotMessage,
+  DashboardKpis,
+  TrendPoint,
+  FunnelStage,
+  PlatformShare,
+  PipelineStage,
+  Note,
+  Task,
+} from "./types";
+
+export interface OpportunityRepository {
+  list(): Promise<Opportunity[]>;
+  get(id: string): Promise<Opportunity | null>;
+  updateStage(id: string, stage: PipelineStage): Promise<Opportunity>;
+  addNote(id: string, body: string): Promise<Note>;
+  addTask(id: string, title: string, dueDate: string): Promise<Task>;
+}
+
+export interface DiscoveryRepository {
+  analyze(input: { url?: string; description?: string }): Promise<Product>;
+  scan(productId: string): Promise<Opportunity[]>;
+}
+
+export interface DashboardRepository {
+  kpis(): Promise<DashboardKpis>;
+  trends(): Promise<TrendPoint[]>;
+  funnel(): Promise<FunnelStage[]>;
+  platforms(): Promise<PlatformShare[]>;
+  topOpportunities(): Promise<Opportunity[]>;
+  recentActivity(): Promise<{ id: string; summary: string; at: string }[]>;
+}
+
+export interface CompetitorRepository {
+  list(): Promise<Competitor[]>;
+  get(id: string): Promise<Competitor | null>;
+}
+
+export interface CopilotRepository {
+  send(history: CopilotMessage[], prompt: string): Promise<CopilotMessage>;
+}
+
+export interface SettingsRepository {
+  company(): Promise<Company>;
+  users(): Promise<User[]>;
+  apiKeys(): Promise<ApiKey[]>;
+  webhooks(): Promise<Webhook[]>;
+}
+
+export interface DataClient {
+  opportunities: OpportunityRepository;
+  discovery: DiscoveryRepository;
+  dashboard: DashboardRepository;
+  competitors: CompetitorRepository;
+  copilot: CopilotRepository;
+  settings: SettingsRepository;
+}
