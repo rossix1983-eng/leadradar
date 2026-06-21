@@ -1,6 +1,5 @@
-import { Settings } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
-import { EmptyState } from "@/components/feature/empty-state";
+import { SettingsTabs } from "@/components/settings/settings-tabs";
 
 export default function SettingsPage() {
   return (
@@ -9,11 +8,7 @@ export default function SettingsPage() {
         title="Paramètres"
         description="Société, équipe, rôles, abonnement, sécurité, API et webhooks."
       />
-      <EmptyState
-        icon={Settings}
-        title="Paramètres entreprise bientôt disponibles"
-        description="Profil société, gestion des utilisateurs et permissions, clés API et webhooks seront branchés sur dataClient."
-      />
+      <SettingsTabs />
     </div>
   );
 }
