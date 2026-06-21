@@ -1,4 +1,4 @@
-import type { Urgency, Platform } from "@/lib/data/types";
+import type { Urgency, Platform, PipelineStage } from "@/lib/data/types";
 
 /** Clamp a 0..100 intent score and render it as a whole-number string. */
 export const formatScore = (n: number): string =>
@@ -26,3 +26,36 @@ export function formatRelativeDate(iso: string, now: Date = new Date()): string 
   const d = Math.round(h / 24);
   return `il y a ${d} j`;
 }
+
+/** French percentage: comma decimal, space before %, no trailing zeros. */
+export function formatPercent(n: number): string {
+  const rounded = Math.round(n * 10) / 10;
+  const body = Number.isInteger(rounded)
+    ? String(rounded)
+    : rounded.toFixed(1).replace(".", ",");
+  return `${body} %`;
+}
+
+/** French integer grouping (thousands separated by a space). */
+export function formatCompactNumber(n: number): string {
+  return Math.round(n)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+}
+
+const STAGE_LABELS: Record<PipelineStage, string> = {
+  new: "Nouveau",
+  contacted: "Contacté",
+  qualified: "Qualifié",
+  demo: "Démonstration",
+  negotiation: "Négociation",
+  won: "Client gagné",
+  lost: "Client perdu",
+};
+
+export const stageLabel = (s: PipelineStage): string => STAGE_LABELS[s];
+
+export const urgencyTone = (
+  u: Urgency,
+): "success" | "warning" | "destructive" =>
+  u === "low" ? "success" : u === "medium" ? "warning" : "destructive";
