@@ -4,6 +4,10 @@ import {
   urgencyLabel,
   platformLabel,
   formatRelativeDate,
+  formatPercent,
+  formatCompactNumber,
+  stageLabel,
+  urgencyTone,
 } from "./format";
 
 describe("formatScore", () => {
@@ -26,5 +30,35 @@ describe("formatRelativeDate", () => {
     const now = new Date("2026-06-20T12:00:00Z");
     const iso = new Date("2026-06-20T10:00:00Z").toISOString();
     expect(formatRelativeDate(iso, now)).toBe("il y a 2 h");
+  });
+});
+
+describe("formatPercent", () => {
+  test("formats with French comma + non-breaking space", () => {
+    expect(formatPercent(12.5)).toBe("12,5 %");
+    expect(formatPercent(40)).toBe("40 %");
+  });
+});
+
+describe("formatCompactNumber", () => {
+  test("groups thousands with a separator", () => {
+    expect(formatCompactNumber(1840)).toBe("1 840");
+    expect(formatCompactNumber(42)).toBe("42");
+  });
+});
+
+describe("stageLabel", () => {
+  test("maps stages to French labels", () => {
+    expect(stageLabel("new")).toBe("Nouveau");
+    expect(stageLabel("won")).toBe("Client gagné");
+    expect(stageLabel("lost")).toBe("Client perdu");
+  });
+});
+
+describe("urgencyTone", () => {
+  test("maps urgency to a semantic tone", () => {
+    expect(urgencyTone("low")).toBe("success");
+    expect(urgencyTone("medium")).toBe("warning");
+    expect(urgencyTone("high")).toBe("destructive");
   });
 });
