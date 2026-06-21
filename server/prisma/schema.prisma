@@ -72,12 +72,13 @@ model Company {
 }
 
 model User {
-  id        String  @id
-  name      String
-  email     String
-  role      String
-  avatarUrl String?
-  status    String
+  id           String  @id
+  name         String
+  email        String
+  role         String
+  avatarUrl    String?
+  status       String
+  passwordHash String  @default("")
 }
 
 model ApiKey {
