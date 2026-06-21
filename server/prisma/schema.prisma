@@ -50,3 +50,14 @@ model Activity {
   at            DateTime
   opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
 }
+
+model Competitor {
+  id          String @id
+  name        String
+  url         String
+  marketShare Float
+  sentiment   Float
+  strengths   String @default("[]") // JSON-encoded string[]
+  weaknesses  String @default("[]") // JSON-encoded string[]
+  trend       String
+}
