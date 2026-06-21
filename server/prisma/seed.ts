@@ -83,8 +83,28 @@ async function main() {
       },
     });
   }
+
+  await prisma.competitor.deleteMany();
+  const competitors = [
+    { id: "comp-001", name: "ZoomInfo", url: "https://www.zoominfo.com", marketShare: 0.34, sentiment: -0.12, strengths: ["Vaste base de contacts", "Données firmographiques riches", "Intégrations CRM matures"], weaknesses: ["Prix élevé", "Contrats annuels rigides", "Données d'intention bruyantes"], trend: "flat" },
+    { id: "comp-002", name: "Apollo.io", url: "https://www.apollo.io", marketShare: 0.27, sentiment: 0.21, strengths: ["Tarif accessible", "Séquences d'emailing intégrées", "Bonne UX"], weaknesses: ["Fraîcheur des données variable", "Support client lent", "Pas de signaux conversationnels"], trend: "up" },
+    { id: "comp-003", name: "HubSpot Sales", url: "https://www.hubspot.com", marketShare: 0.19, sentiment: 0.31, strengths: ["Écosystème complet", "Marque forte", "Onboarding soigné"], weaknesses: ["Coût qui grimpe vite", "Intelligence d'intention limitée", "Complexe pour les PME"], trend: "up" },
+    { id: "comp-004", name: "Cognism", url: "https://www.cognism.com", marketShare: 0.09, sentiment: 0.08, strengths: ["Couverture EMEA", "Conformité GDPR", "Données mobiles vérifiées"], weaknesses: ["Couverture US plus faible", "Pas de veille sociale", "Setup technique"], trend: "flat" },
+    { id: "comp-005", name: "Lusha", url: "https://www.lusha.com", marketShare: 0.07, sentiment: -0.04, strengths: ["Extension navigateur simple", "Entrée de gamme abordable"], weaknesses: ["Profondeur de données limitée", "Pas de scoring d'intention", "Peu adapté à l'entreprise"], trend: "down" },
+    { id: "comp-006", name: "Clay", url: "https://www.clay.com", marketShare: 0.04, sentiment: 0.44, strengths: ["Enrichissement automatisé puissant", "Très flexible", "Communauté active"], weaknesses: ["Courbe d'apprentissage raide", "Pas une source d'intention native", "Orienté technique"], trend: "up" },
+  ];
+  for (const c of competitors) {
+    await prisma.competitor.create({
+      data: {
+        ...c,
+        strengths: JSON.stringify(c.strengths),
+        weaknesses: JSON.stringify(c.weaknesses),
+      },
+    });
+  }
+
   // eslint-disable-next-line no-console
-  console.log(`Seeded ${count} opportunities`);
+  console.log(`Seeded ${count} opportunities + ${competitors.length} competitors`);
 }
 
 main()
