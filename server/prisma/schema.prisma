@@ -1,0 +1,52 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Opportunity {
+  id                    String     @id
+  username              String
+  platform              String
+  messageExcerpt        String
+  sourceUrl             String
+  intentScore           Int
+  urgency               String
+  detectedAt            DateTime
+  conversionProbability Float
+  pipelineStage         String
+  tags                  String     @default("[]") // JSON-encoded string[]
+  notes                 Note[]
+  tasks                 Task[]
+  activities            Activity[]
+}
+
+model Note {
+  id            String      @id
+  opportunityId String
+  body          String
+  author        String
+  createdAt     DateTime
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+}
+
+model Task {
+  id            String      @id
+  opportunityId String
+  title         String
+  dueDate       DateTime
+  done          Boolean     @default(false)
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+}
+
+model Activity {
+  id            String      @id
+  opportunityId String
+  type          String
+  summary       String
+  at            DateTime
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+}
