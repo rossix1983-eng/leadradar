@@ -114,6 +114,7 @@ const opportunityRepository: OpportunityRepository = {
       dueDate,
       done: false,
     };
+    target.tasks.push(task);
     target.activities.push({
       id: newId("act"),
       opportunityId: id,
@@ -121,6 +122,13 @@ const opportunityRepository: OpportunityRepository = {
       summary: `Tâche créée : ${title}`,
       at: new Date().toISOString(),
     });
+    return delay(clone(task));
+  },
+  async setTaskDone(id, taskId, done) {
+    const target = findOrThrow(id);
+    const task = target.tasks.find((t) => t.id === taskId);
+    if (!task) throw new Error(`Tâche ${taskId} introuvable`);
+    task.done = done;
     return delay(clone(task));
   },
 };

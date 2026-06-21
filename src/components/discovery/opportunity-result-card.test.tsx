@@ -16,6 +16,7 @@ const opp: Opportunity = {
   pipelineStage: "new",
   tags: [],
   notes: [],
+  tasks: [],
   activities: [],
 };
 

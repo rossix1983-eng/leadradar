@@ -22,6 +22,7 @@ export interface OpportunityRepository {
   updateStage(id: string, stage: PipelineStage): Promise<Opportunity>;
   addNote(id: string, body: string): Promise<Note>;
   addTask(id: string, title: string, dueDate: string): Promise<Task>;
+  setTaskDone(id: string, taskId: string, done: boolean): Promise<Task>;
 }
 
 export interface DiscoveryRepository {
