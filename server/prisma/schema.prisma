@@ -61,3 +61,36 @@ model Competitor {
   weaknesses  String @default("[]") // JSON-encoded string[]
   trend       String
 }
+
+model Company {
+  id       String  @id
+  name     String
+  domain   String
+  industry String
+  size     String
+  logoUrl  String?
+}
+
+model User {
+  id        String  @id
+  name      String
+  email     String
+  role      String
+  avatarUrl String?
+  status    String
+}
+
+model ApiKey {
+  id         String    @id
+  label      String
+  prefix     String
+  createdAt  DateTime
+  lastUsedAt DateTime?
+}
+
+model Webhook {
+  id     String  @id
+  url    String
+  events String  @default("[]") // JSON-encoded string[]
+  active Boolean
+}
