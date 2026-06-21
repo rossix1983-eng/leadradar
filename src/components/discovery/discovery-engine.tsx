@@ -1,0 +1,69 @@
+"use client";
+
+import { useState } from "react";
+import { toast } from "sonner";
+import { dataClient } from "@/lib/data";
+import type { Product, Opportunity } from "@/lib/data";
+import { ErrorState } from "@/components/feature/error-state";
+import { DiscoveryForm } from "./discovery-form";
+import { ProductAnalysis } from "./product-analysis";
+import { ScanResults } from "./scan-results";
+
+export function DiscoveryEngine() {
+  const [product, setProduct] = useState<Product | null>(null);
+  const [results, setResults] = useState<Opportunity[] | null>(null);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [scanning, setScanning] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleAnalyze = async (input: { url: string; description: string }) => {
+    setAnalyzing(true);
+    setError(null);
+    setResults(null);
+    try {
+      const analyzed = await dataClient.discovery.analyze(input);
+      setProduct(analyzed);
+      toast.success("Offre analysée", {
+        description: "Profil client idéal et mots-clés générés.",
+      });
+    } catch {
+      setError("L'analyse de l'offre a échoué. Réessayez.");
+      toast.error("Échec de l'analyse");
+    } finally {
+      setAnalyzing(false);
+    }
+  };
+
+  const handleScan = async () => {
+    if (!product) return;
+    setScanning(true);
+    setError(null);
+    try {
+      const found = await dataClient.discovery.scan(product.id);
+      setResults(found);
+      toast.success(`${found.length} opportunités détectées`);
+    } catch {
+      setError("Le scan des plateformes a échoué. Réessayez.");
+      toast.error("Échec du scan");
+    } finally {
+      setScanning(false);
+    }
+  };
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-2">
+      <div className="space-y-6">
+        <DiscoveryForm onAnalyze={handleAnalyze} pending={analyzing} />
+        {error && <ErrorState message={error} />}
+        {product && (
+          <ProductAnalysis
+            product={product}
+            onScan={handleScan}
+            scanning={scanning}
+          />
+        )}
+      </div>
+      <ScanResults results={results} scanning={scanning} />
+    </div>
+  );
+}

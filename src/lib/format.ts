@@ -1,4 +1,9 @@
-import type { Urgency, Platform, PipelineStage } from "@/lib/data/types";
+import type {
+  Urgency,
+  Platform,
+  PipelineStage,
+  ProductType,
+} from "@/lib/data/types";
 
 /** Clamp a 0..100 intent score and render it as a whole-number string. */
 export const formatScore = (n: number): string =>
@@ -59,3 +64,19 @@ export const urgencyTone = (
   u: Urgency,
 ): "success" | "warning" | "destructive" =>
   u === "low" ? "success" : u === "medium" ? "warning" : "destructive";
+
+/** Render a 0..1 probability as a clamped whole percent, e.g. 0.78 → "78 %". */
+export function formatProbability(p: number): string {
+  const clamped = Math.min(1, Math.max(0, p));
+  return `${Math.round(clamped * 100)} %`;
+}
+
+const PRODUCT_TYPE_LABELS: Record<ProductType, string> = {
+  saas: "SaaS",
+  service: "Service",
+  shopify: "Shopify",
+  other: "Autre",
+};
+
+export const productTypeLabel = (t: ProductType): string =>
+  PRODUCT_TYPE_LABELS[t];

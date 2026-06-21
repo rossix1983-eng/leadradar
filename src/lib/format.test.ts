@@ -8,6 +8,8 @@ import {
   formatCompactNumber,
   stageLabel,
   urgencyTone,
+  formatProbability,
+  productTypeLabel,
 } from "./format";
 
 describe("formatScore", () => {
@@ -60,5 +62,23 @@ describe("urgencyTone", () => {
     expect(urgencyTone("low")).toBe("success");
     expect(urgencyTone("medium")).toBe("warning");
     expect(urgencyTone("high")).toBe("destructive");
+  });
+});
+
+describe("formatProbability", () => {
+  test("renders a 0..1 probability as a whole percent", () => {
+    expect(formatProbability(0.78)).toBe("78 %");
+    expect(formatProbability(0)).toBe("0 %");
+    expect(formatProbability(1)).toBe("100 %");
+    expect(formatProbability(1.5)).toBe("100 %");
+  });
+});
+
+describe("productTypeLabel", () => {
+  test("maps product types to French labels", () => {
+    expect(productTypeLabel("saas")).toBe("SaaS");
+    expect(productTypeLabel("service")).toBe("Service");
+    expect(productTypeLabel("shopify")).toBe("Shopify");
+    expect(productTypeLabel("other")).toBe("Autre");
   });
 });
