@@ -103,8 +103,48 @@ async function main() {
     });
   }
 
+  await prisma.company.deleteMany();
+  await prisma.company.create({
+    data: {
+      id: "co-001",
+      name: "LeadRadar",
+      domain: "leadradar.io",
+      industry: "Sales Intelligence SaaS",
+      size: "11-50",
+    },
+  });
+
+  await prisma.user.deleteMany();
+  const users = [
+    { id: "usr-001", name: "Sarah Lemoine", email: "sarah.lemoine@leadradar.io", role: "Admin", status: "active" },
+    { id: "usr-002", name: "Karim Benali", email: "karim.benali@leadradar.io", role: "Sales Manager", status: "active" },
+    { id: "usr-003", name: "Élodie Faure", email: "elodie.faure@leadradar.io", role: "SDR", status: "active" },
+    { id: "usr-004", name: "Marcus Wright", email: "marcus.wright@leadradar.io", role: "SDR", status: "active" },
+    { id: "usr-005", name: "Priya Nair", email: "priya.nair@leadradar.io", role: "RevOps Analyst", status: "invited" },
+    { id: "usr-006", name: "Tomás Ferreira", email: "tomas.ferreira@leadradar.io", role: "SDR", status: "disabled" },
+  ];
+  for (const u of users) await prisma.user.create({ data: u });
+
+  await prisma.apiKey.deleteMany();
+  await prisma.apiKey.create({ data: { id: "key-001", label: "Production — CRM Sync", prefix: "lr_live_8f2a", createdAt: daysAgo(120), lastUsedAt: hoursAgo(2) } });
+  await prisma.apiKey.create({ data: { id: "key-002", label: "Staging — Webhook Tester", prefix: "lr_test_3c91", createdAt: daysAgo(40), lastUsedAt: daysAgo(3) } });
+  await prisma.apiKey.create({ data: { id: "key-003", label: "Zapier Integration", prefix: "lr_live_b7d4", createdAt: daysAgo(14), lastUsedAt: null } });
+
+  await prisma.webhook.deleteMany();
+  const webhooks = [
+    { id: "wh-001", url: "https://hooks.leadradar.io/crm/opportunity-created", events: ["opportunity.created", "opportunity.stage_changed"], active: true },
+    { id: "wh-002", url: "https://api.acme-crm.com/inbound/leadradar", events: ["opportunity.won", "opportunity.lost"], active: true },
+    { id: "wh-003", url: "https://example.zapier.com/hooks/catch/990/abc", events: ["opportunity.created"], active: false },
+  ];
+  for (const w of webhooks)
+    await prisma.webhook.create({
+      data: { ...w, events: JSON.stringify(w.events) },
+    });
+
   // eslint-disable-next-line no-console
-  console.log(`Seeded ${count} opportunities + ${competitors.length} competitors`);
+  console.log(
+    `Seeded ${count} opportunities + ${competitors.length} competitors + settings`,
+  );
 }
 
 main()
