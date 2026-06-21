@@ -1,3 +1,4 @@
+import { test, expect } from "vitest";
 import { dataClient } from "@/lib/data";
 
 test("opportunities.list returns seeded prospects", async () => {
