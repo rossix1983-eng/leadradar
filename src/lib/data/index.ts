@@ -5,23 +5,25 @@ import { httpOpportunityRepository } from "./http/opportunities.http";
 import { httpDashboardRepository } from "./http/dashboard.http";
 import { httpCompetitorRepository } from "./http/competitors.http";
 import { httpDiscoveryRepository } from "./http/discovery.http";
+import { httpSettingsRepository } from "./http/settings.http";
+import { httpCopilotRepository } from "./http/copilot.http";
 
 const useHttp = apiBaseUrl() !== null;
 
 /**
- * Hybrid data client: opportunities, dashboard, competitors and discovery come
- * from the NestJS API when NEXT_PUBLIC_API_URL is set; copilot + settings stay
- * on the in-memory mock until their backend modules land. UI code is unaffected.
+ * Data client. When NEXT_PUBLIC_API_URL is set, every repo is served by the
+ * NestJS API; otherwise the in-memory mock is used. UI code is unaffected.
  */
-export const dataClient: DataClient = {
-  ...mockDataClient,
-  opportunities: useHttp
-    ? httpOpportunityRepository
-    : mockDataClient.opportunities,
-  dashboard: useHttp ? httpDashboardRepository : mockDataClient.dashboard,
-  competitors: useHttp ? httpCompetitorRepository : mockDataClient.competitors,
-  discovery: useHttp ? httpDiscoveryRepository : mockDataClient.discovery,
-};
+export const dataClient: DataClient = useHttp
+  ? {
+      opportunities: httpOpportunityRepository,
+      dashboard: httpDashboardRepository,
+      competitors: httpCompetitorRepository,
+      discovery: httpDiscoveryRepository,
+      settings: httpSettingsRepository,
+      copilot: httpCopilotRepository,
+    }
+  : mockDataClient;
 
 export * from "./types";
 export type {
