@@ -1,14 +1,23 @@
 import { mockDataClient } from "./mock/repositories";
 import type { DataClient } from "./repositories";
+import { apiBaseUrl } from "./http/http";
+import { httpOpportunityRepository } from "./http/opportunities.http";
+import { httpDashboardRepository } from "./http/dashboard.http";
+
+const useHttp = apiBaseUrl() !== null;
 
 /**
- * The single data access point for the entire UI.
- *
- * Today it is backed by in-memory mock repositories (seed data + simulated
- * latency). Plan 2 swaps `mockDataClient` for an HTTP-backed implementation of
- * the same `DataClient` interface — no UI changes required.
+ * Hybrid data client: opportunities + dashboard come from the NestJS API when
+ * NEXT_PUBLIC_API_URL is set; everything else stays on the in-memory mock until
+ * its backend module lands (Plan 10+). UI code is unaffected either way.
  */
-export const dataClient: DataClient = mockDataClient;
+export const dataClient: DataClient = {
+  ...mockDataClient,
+  opportunities: useHttp
+    ? httpOpportunityRepository
+    : mockDataClient.opportunities,
+  dashboard: useHttp ? httpDashboardRepository : mockDataClient.dashboard,
+};
 
 export * from "./types";
 export type {
