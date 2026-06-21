@@ -43,7 +43,7 @@ const activity = (
   at: hoursAgo(h),
 });
 
-export const seedOpportunities: Opportunity[] = [
+const baseOpportunities: Omit<Opportunity, "tasks">[] = [
   {
     id: "opp-001",
     username: "growthmarcus",
@@ -537,6 +537,22 @@ export const seedOpportunities: Opportunity[] = [
     activities: [activity("opp-026", "system", "Opportunité détectée sur un forum (score 66)", 122)],
   },
 ];
+
+export const seedOpportunities: Opportunity[] = baseOpportunities.map((o, i) => ({
+  ...o,
+  tasks:
+    i % 6 === 0
+      ? [
+          {
+            id: `task-seed-${String(i).padStart(3, "0")}`,
+            opportunityId: o.id,
+            title: "Relancer le prospect par email",
+            dueDate: daysAgo(-2),
+            done: false,
+          },
+        ]
+      : [],
+}));
 
 export const seedCompetitors: Competitor[] = [
   {

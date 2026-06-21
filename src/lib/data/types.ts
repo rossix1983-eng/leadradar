@@ -45,6 +45,7 @@ export interface Opportunity {
   pipelineStage: PipelineStage;
   tags: string[];
   notes: Note[];
+  tasks: Task[];
   activities: Activity[];
 }
 

@@ -30,6 +30,24 @@ test("list returns clones — mutating a result does not corrupt the store", asy
   expect(again[0].intentScore).not.toBe(-999);
 });
 
+test("addTask appends a task visible on next get", async () => {
+  const [first] = await dataClient.opportunities.list();
+  const before = (await dataClient.opportunities.get(first.id))?.tasks.length ?? 0;
+  await dataClient.opportunities.addTask(first.id, "Relancer", "2026-06-30");
+  const after = await dataClient.opportunities.get(first.id);
+  expect(after?.tasks.length).toBe(before + 1);
+  expect(after?.tasks.at(-1)?.title).toBe("Relancer");
+});
+
+test("setTaskDone toggles completion", async () => {
+  const [first] = await dataClient.opportunities.list();
+  const task = await dataClient.opportunities.addTask(first.id, "Appeler", "2026-07-01");
+  const updated = await dataClient.opportunities.setTaskDone(first.id, task.id, true);
+  expect(updated.done).toBe(true);
+  const fetched = await dataClient.opportunities.get(first.id);
+  expect(fetched?.tasks.find((t) => t.id === task.id)?.done).toBe(true);
+});
+
 test("discovery.analyze derives keywords from input", async () => {
   const product = await dataClient.discovery.analyze({ url: "https://acme.io" });
   expect(product.intentKeywords.length).toBeGreaterThan(0);
