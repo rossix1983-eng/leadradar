@@ -84,6 +84,15 @@ model User {
   totpEnabled  Boolean @default(false)
 }
 
+model AuditLog {
+  id     String   @id
+  userId String?
+  action String
+  detail String   @default("")
+  ip     String?
+  at     DateTime
+}
+
 model ApiKey {
   id         String    @id
   label      String
