@@ -112,6 +112,15 @@ export interface CopilotMessage {
   at: string;
 }
 
+export interface AuditEntry {
+  id: string;
+  userId: string | null;
+  action: string;
+  detail: string;
+  ip: string | null;
+  at: string;
+}
+
 export interface DashboardKpis {
   prospectsDetected: number;
   conversionRate: number;

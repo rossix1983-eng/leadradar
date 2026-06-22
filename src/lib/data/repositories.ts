@@ -7,6 +7,7 @@ import type {
   ApiKey,
   Webhook,
   CopilotMessage,
+  AuditEntry,
   DashboardKpis,
   TrendPoint,
   FunnelStage,
@@ -53,6 +54,7 @@ export interface SettingsRepository {
   users(): Promise<User[]>;
   apiKeys(): Promise<ApiKey[]>;
   webhooks(): Promise<Webhook[]>;
+  auditLog(): Promise<AuditEntry[]>;
 }
 
 export interface DataClient {
