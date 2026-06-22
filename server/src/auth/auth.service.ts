@@ -11,6 +11,7 @@ import { signPurposeToken, verifyPurposeToken } from "./tokens";
 import { tierForRole } from "./roles";
 import { generateSecret, otpauthUri, verifyTotp } from "./totp";
 import { MAILER, type Mailer } from "../mail/mailer";
+import { AuditService } from "../audit/audit.service";
 
 const SECRET = process.env.JWT_SECRET ?? "dev-only-change-me";
 const APP_URL = process.env.APP_URL ?? "http://localhost:3000";
@@ -44,17 +45,23 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(MAILER) private readonly mailer: Mailer,
+    private readonly audit: AuditService,
   ) {}
 
-  async login(email: string, password: string, code?: string) {
+  async login(email: string, password: string, code?: string, ip?: string) {
     const user = await this.prisma.user.findFirst({ where: { email } });
     if (!user || !verifyPassword(password, user.passwordHash)) {
+      await this.audit.record("auth.login_failed", { detail: email, ip });
       throw new UnauthorizedException("Identifiants invalides");
     }
     if (user.totpEnabled) {
       // Password is valid but a second factor is required.
       if (!code) return { requires2fa: true as const };
       if (!user.totpSecret || !verifyTotp(user.totpSecret, code)) {
+        await this.audit.record("auth.login_2fa_failed", {
+          userId: user.id,
+          ip,
+        });
         throw new UnauthorizedException("Code d'authentification invalide");
       }
     }
@@ -63,6 +70,7 @@ export class AuthService {
       SECRET,
       WEEK,
     );
+    await this.audit.record("auth.login", { userId: user.id, ip });
     return { accessToken, user: publicUser(user) };
   }
 
@@ -95,6 +103,7 @@ export class AuthService {
       where: { id: userId },
       data: { totpEnabled: true },
     });
+    await this.audit.record("auth.2fa_enabled", { userId });
     return { ok: true };
   }
 
@@ -111,6 +120,7 @@ export class AuthService {
       where: { id: userId },
       data: { totpEnabled: false, totpSecret: null },
     });
+    await this.audit.record("auth.2fa_disabled", { userId });
     return { ok: true };
   }
 
@@ -166,6 +176,7 @@ export class AuthService {
       where: { id: userId },
       data: { passwordHash: hashPassword(password) },
     });
+    await this.audit.record("auth.password_reset", { userId });
     return { ok: true };
   }
 

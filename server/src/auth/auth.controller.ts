@@ -21,6 +21,7 @@ import {
 
 interface AuthedRequest {
   user?: { sub: string };
+  ip?: string;
 }
 
 // Minimal response shape (avoids a hard dependency on @types/express).
@@ -39,9 +40,10 @@ export class AuthController {
   @Public()
   @Post("login")
   login(
+    @Req() req: AuthedRequest,
     @Body() body: { email: string; password: string; code?: string },
   ) {
-    return this.service.login(body.email, body.password, body.code);
+    return this.service.login(body.email, body.password, body.code, req.ip);
   }
 
   @Post("2fa/setup")
