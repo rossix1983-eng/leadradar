@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
@@ -9,7 +9,7 @@ import { AuthShell } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
 import { verifyEmailToken, resendVerification } from "@/lib/auth/session";
 
-export default function VerifyEmailPage() {
+function VerifyEmailInner() {
   const router = useRouter();
   const token = useSearchParams().get("token");
   const [state, setState] = useState<"idle" | "verifying" | "ok" | "error">(
@@ -102,5 +102,21 @@ export default function VerifyEmailPage() {
         </div>
       </div>
     </AuthShell>
+  );
+}
+
+export default function VerifyEmailPage() {
+  return (
+    <Suspense
+      fallback={
+        <AuthShell title="Vérifiez votre email" subtitle="Un instant…">
+          <div className="py-8 text-center text-sm text-muted-foreground">
+            Chargement…
+          </div>
+        </AuthShell>
+      }
+    >
+      <VerifyEmailInner />
+    </Suspense>
   );
 }
