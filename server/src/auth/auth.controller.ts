@@ -26,4 +26,28 @@ export class AuthController {
   me(@Req() req: AuthedRequest) {
     return this.service.me(req.user!.sub);
   }
+
+  @Public()
+  @Post("forgot-password")
+  forgotPassword(@Body() body: { email: string }) {
+    return this.service.forgotPassword(body.email);
+  }
+
+  @Public()
+  @Post("reset-password")
+  resetPassword(@Body() body: { token: string; password: string }) {
+    return this.service.resetPassword(body.token, body.password);
+  }
+
+  @Public()
+  @Post("verify-email")
+  verifyEmail(@Body() body: { token: string }) {
+    return this.service.verifyEmail(body.token);
+  }
+
+  @Public()
+  @Post("resend-verification")
+  resendVerification(@Body() body: { email: string }) {
+    return this.service.resendVerification(body.email);
+  }
 }
