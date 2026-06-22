@@ -1,10 +1,36 @@
-import { Body, Controller, Get, Post, Req } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+  Query,
+  Req,
+  Res,
+} from "@nestjs/common";
 import { AuthService } from "./auth.service";
 import { Public } from "./public.decorator";
+import {
+  providerConfig,
+  signState,
+  verifyState,
+  devIdentity,
+  type Provider,
+  type OAuthIdentity,
+} from "./oauth";
 
 interface AuthedRequest {
   user?: { sub: string };
 }
+
+// Minimal response shape (avoids a hard dependency on @types/express).
+interface RedirectResponse {
+  redirect(url: string): void;
+}
+
+const SECRET = process.env.JWT_SECRET ?? "dev-only-change-me";
+const APP_URL = process.env.APP_URL ?? "http://localhost:3000";
+const API_URL = process.env.API_URL ?? "http://localhost:4000";
 
 @Controller("auth")
 export class AuthController {
@@ -49,5 +75,75 @@ export class AuthController {
   @Post("resend-verification")
   resendVerification(@Body() body: { email: string }) {
     return this.service.resendVerification(body.email);
+  }
+
+  @Public()
+  @Get("oauth/:provider")
+  start(@Param("provider") provider: Provider, @Res() res: RedirectResponse) {
+    const redirectUri = `${API_URL}/auth/oauth/${provider}/callback`;
+    const cfg = providerConfig(provider);
+    if (!cfg) {
+      // Dev mode: skip the provider; carry a deterministic identity in the state.
+      const state = signState(provider, devIdentity(provider), SECRET);
+      return res.redirect(`${redirectUri}?code=dev&state=${state}`);
+    }
+    const state = signState(provider, null, SECRET);
+    const url =
+      `${cfg.authorizeUrl}?client_id=${encodeURIComponent(cfg.clientId)}` +
+      `&redirect_uri=${encodeURIComponent(redirectUri)}` +
+      `&response_type=code&scope=${encodeURIComponent(cfg.scope)}` +
+      `&state=${state}`;
+    return res.redirect(url);
+  }
+
+  @Public()
+  @Get("oauth/:provider/callback")
+  async callback(
+    @Param("provider") provider: Provider,
+    @Query("code") code: string,
+    @Query("state") state: string,
+    @Res() res: RedirectResponse,
+  ) {
+    const parsed = verifyState(state, SECRET);
+    if (!parsed || parsed.provider !== provider) {
+      return res.redirect(`${APP_URL}/login?error=oauth`);
+    }
+    try {
+      const identity: OAuthIdentity = parsed.dev
+        ? parsed.dev
+        : await this.exchange(provider, code);
+      const { accessToken } = await this.service.oauthFindOrCreate(identity);
+      return res.redirect(`${APP_URL}/auth/callback?token=${accessToken}`);
+    } catch {
+      return res.redirect(`${APP_URL}/login?error=oauth`);
+    }
+  }
+
+  private async exchange(
+    provider: Provider,
+    code: string,
+  ): Promise<OAuthIdentity> {
+    const cfg = providerConfig(provider);
+    if (!cfg) throw new Error("provider not configured");
+    const redirectUri = `${API_URL}/auth/oauth/${provider}/callback`;
+    const tokenRes = await fetch(cfg.tokenUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: cfg.clientId,
+        client_secret: cfg.clientSecret,
+        code,
+        grant_type: "authorization_code",
+        redirect_uri: redirectUri,
+      }),
+    });
+    if (!tokenRes.ok) throw new Error("token exchange failed");
+    const tokens = (await tokenRes.json()) as { access_token: string };
+    const infoRes = await fetch(cfg.userInfoUrl, {
+      headers: { Authorization: `Bearer ${tokens.access_token}` },
+    });
+    if (!infoRes.ok) throw new Error("userinfo failed");
+    const info = (await infoRes.json()) as { email: string; name?: string };
+    return { email: info.email, name: info.name ?? info.email };
   }
 }

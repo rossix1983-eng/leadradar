@@ -134,4 +134,35 @@ export class AuthService {
     );
     return { ok: true, devUrl: sent.url };
   }
+
+  private tokenForUser(u: {
+    id: string;
+    email: string;
+    role: string;
+  }): string {
+    return signJwt({ sub: u.id, email: u.email, role: u.role }, SECRET, WEEK);
+  }
+
+  async oauthFindOrCreate(identity: {
+    email: string;
+    name: string;
+  }): Promise<{ accessToken: string }> {
+    let user = await this.prisma.user.findFirst({
+      where: { email: identity.email },
+    });
+    if (!user) {
+      user = await this.prisma.user.create({
+        data: {
+          id: newId("usr"),
+          name: identity.name,
+          email: identity.email,
+          role: "SDR",
+          status: "active",
+          passwordHash: "",
+          emailVerified: true,
+        },
+      });
+    }
+    return { accessToken: this.tokenForUser(user) };
+  }
 }
