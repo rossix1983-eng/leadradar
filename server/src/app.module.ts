@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { APP_GUARD } from "@nestjs/core";
 import { HealthController } from "./health.controller";
 import { PrismaModule } from "./prisma/prisma.module";
 import { OpportunitiesModule } from "./opportunities/opportunities.module";
@@ -7,10 +8,13 @@ import { CompetitorsModule } from "./competitors/competitors.module";
 import { DiscoveryModule } from "./discovery/discovery.module";
 import { SettingsModule } from "./settings/settings.module";
 import { CopilotModule } from "./copilot/copilot.module";
+import { AuthModule } from "./auth/auth.module";
+import { JwtAuthGuard } from "./auth/jwt-auth.guard";
 
 @Module({
   imports: [
     PrismaModule,
+    AuthModule,
     OpportunitiesModule,
     DashboardModule,
     CompetitorsModule,
@@ -19,5 +23,6 @@ import { CopilotModule } from "./copilot/copilot.module";
     CopilotModule,
   ],
   controllers: [HealthController],
+  providers: [{ provide: APP_GUARD, useClass: JwtAuthGuard }],
 })
 export class AppModule {}

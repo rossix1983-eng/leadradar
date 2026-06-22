@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import { hashPassword } from "../src/auth/crypto.util";
 
 const prisma = new PrismaClient();
 
@@ -123,7 +124,10 @@ async function main() {
     { id: "usr-005", name: "Priya Nair", email: "priya.nair@leadradar.io", role: "RevOps Analyst", status: "invited" },
     { id: "usr-006", name: "Tomás Ferreira", email: "tomas.ferreira@leadradar.io", role: "SDR", status: "disabled" },
   ];
-  for (const u of users) await prisma.user.create({ data: u });
+  for (const u of users)
+    await prisma.user.create({
+      data: { ...u, passwordHash: hashPassword("demo1234") },
+    });
 
   await prisma.apiKey.deleteMany();
   await prisma.apiKey.create({ data: { id: "key-001", label: "Production — CRM Sync", prefix: "lr_live_8f2a", createdAt: daysAgo(120), lastUsedAt: hoursAgo(2) } });

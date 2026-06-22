@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Menu, Search, LogOut, User as UserIcon, Settings } from "lucide-react";
+import { signOut } from "@/lib/auth/session";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -120,7 +121,11 @@ export function AppHeader() {
               Paramètres
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" asChild>
+            <DropdownMenuItem
+              variant="destructive"
+              onSelect={() => signOut()}
+              asChild
+            >
               <Link href="/login">
                 <LogOut className="size-4" />
                 Déconnexion

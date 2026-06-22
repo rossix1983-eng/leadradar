@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { validateLoginForm } from "@/lib/auth/validate";
+import { signIn } from "@/lib/auth/session";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -30,14 +31,20 @@ export default function LoginPage() {
     }
   };
 
-  const submitCode = (e: React.FormEvent) => {
+  const submitCode = async (e: React.FormEvent) => {
     e.preventDefault();
     if (code.replace(/\D/g, "").length < 6) {
       setError("Saisissez le code à 6 chiffres.");
       return;
     }
-    toast.success("Connexion réussie");
-    router.push("/dashboard");
+    try {
+      await signIn(email, password);
+      toast.success("Connexion réussie");
+      router.push("/dashboard");
+    } catch {
+      setError("Identifiants invalides.");
+      setStep("credentials");
+    }
   };
 
   if (step === "twofa") {
