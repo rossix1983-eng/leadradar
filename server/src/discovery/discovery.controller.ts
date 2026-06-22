@@ -13,7 +13,10 @@ export class DiscoveryController {
   }
 
   @Post("scan")
-  scan() {
-    return this.service.scan();
+  scan(
+    @Body()
+    body?: { url?: string; description?: string; keywords?: string[] },
+  ) {
+    return this.service.scan(body ?? {});
   }
 }
