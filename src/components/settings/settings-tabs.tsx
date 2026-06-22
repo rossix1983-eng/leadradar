@@ -6,6 +6,7 @@ import { TeamTab } from "./team-tab";
 import { SubscriptionTab } from "./subscription-tab";
 import { SecurityTab } from "./security-tab";
 import { ApiTab } from "./api-tab";
+import { AuditTab } from "./audit-tab";
 
 export function SettingsTabs() {
   return (
@@ -16,6 +17,7 @@ export function SettingsTabs() {
         <TabsTrigger value="subscription">Abonnement</TabsTrigger>
         <TabsTrigger value="security">Sécurité</TabsTrigger>
         <TabsTrigger value="api">API & Webhooks</TabsTrigger>
+        <TabsTrigger value="audit">Journal d&apos;audit</TabsTrigger>
       </TabsList>
       <TabsContent value="company">
         <CompanyTab />
@@ -31,6 +33,9 @@ export function SettingsTabs() {
       </TabsContent>
       <TabsContent value="api">
         <ApiTab />
+      </TabsContent>
+      <TabsContent value="audit">
+        <AuditTab />
       </TabsContent>
     </Tabs>
   );

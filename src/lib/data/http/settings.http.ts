@@ -1,5 +1,5 @@
 import type { SettingsRepository } from "../repositories";
-import type { Company, User, ApiKey, Webhook } from "../types";
+import type { Company, User, ApiKey, Webhook, AuditEntry } from "../types";
 import { apiFetch } from "./http";
 
 export const httpSettingsRepository: SettingsRepository = {
@@ -7,4 +7,5 @@ export const httpSettingsRepository: SettingsRepository = {
   users: () => apiFetch<User[]>("/settings/users"),
   apiKeys: () => apiFetch<ApiKey[]>("/settings/api-keys"),
   webhooks: () => apiFetch<Webhook[]>("/settings/webhooks"),
+  auditLog: () => apiFetch<AuditEntry[]>("/audit"),
 };

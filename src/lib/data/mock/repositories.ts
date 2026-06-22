@@ -339,6 +339,17 @@ const settingsRepository: SettingsRepository = {
   async webhooks() {
     return delay(clone(seedWebhooks));
   },
+  async auditLog() {
+    const now = Date.now();
+    const ago = (m: number) => new Date(now - m * 60_000).toISOString();
+    return delay([
+      { id: "aud-1", userId: "usr-001", action: "auth.login", detail: "", ip: "192.168.1.10", at: ago(3) },
+      { id: "aud-2", userId: "usr-003", action: "auth.login_failed", detail: "elodie.faure@leadradar.io", ip: "192.168.1.42", at: ago(18) },
+      { id: "aud-3", userId: "usr-001", action: "auth.2fa_enabled", detail: "", ip: "192.168.1.10", at: ago(54) },
+      { id: "aud-4", userId: "usr-002", action: "auth.password_reset", detail: "", ip: "10.0.0.5", at: ago(120) },
+      { id: "aud-5", userId: "usr-002", action: "auth.login", detail: "", ip: "10.0.0.5", at: ago(140) },
+    ]);
+  },
 };
 
 export const mockDataClient: DataClient = {
