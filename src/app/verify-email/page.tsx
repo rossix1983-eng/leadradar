@@ -1,14 +1,72 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { MailCheck } from "lucide-react";
+import { MailCheck, CircleCheck, CircleX } from "lucide-react";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
+import { verifyEmailToken, resendVerification } from "@/lib/auth/session";
 
 export default function VerifyEmailPage() {
   const router = useRouter();
+  const token = useSearchParams().get("token");
+  const [state, setState] = useState<"idle" | "verifying" | "ok" | "error">(
+    token ? "verifying" : "idle",
+  );
+
+  useEffect(() => {
+    if (!token) return;
+    verifyEmailToken(token)
+      .then(() => setState("ok"))
+      .catch(() => setState("error"));
+  }, [token]);
+
+  if (state === "ok") {
+    return (
+      <AuthShell title="Email vérifié" subtitle="Votre compte est confirmé.">
+        <div className="flex flex-col items-center gap-5 py-2 text-center">
+          <span className="grid size-14 place-items-center rounded-full bg-success/10 text-success">
+            <CircleCheck className="size-7" />
+          </span>
+          <Button onClick={() => router.push("/dashboard")} className="w-full">
+            Continuer vers le tableau de bord
+          </Button>
+        </div>
+      </AuthShell>
+    );
+  }
+
+  if (state === "error") {
+    return (
+      <AuthShell title="Lien invalide" subtitle="Ce lien est invalide ou expiré.">
+        <div className="flex flex-col items-center gap-5 py-2 text-center">
+          <span className="grid size-14 place-items-center rounded-full bg-destructive/10 text-destructive">
+            <CircleX className="size-7" />
+          </span>
+          <Button
+            variant="outline"
+            onClick={() => router.push("/login")}
+            className="w-full"
+          >
+            Retour à la connexion
+          </Button>
+        </div>
+      </AuthShell>
+    );
+  }
+
+  if (state === "verifying") {
+    return (
+      <AuthShell title="Vérification en cours" subtitle="Un instant…">
+        <div className="py-8 text-center text-sm text-muted-foreground">
+          Validation de votre lien…
+        </div>
+      </AuthShell>
+    );
+  }
+
   return (
     <AuthShell
       title="Vérifiez votre email"
@@ -34,7 +92,10 @@ export default function VerifyEmailPage() {
           <Button
             variant="outline"
             className="w-full"
-            onClick={() => toast.success("Email de vérification renvoyé")}
+            onClick={async () => {
+              await resendVerification("");
+              toast.success("Email de vérification renvoyé");
+            }}
           >
             Renvoyer l&apos;email
           </Button>

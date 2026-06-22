@@ -40,3 +40,34 @@ export async function signUp(
 export function signOut(): void {
   clearToken();
 }
+
+async function postPublic(path: string, body: unknown): Promise<Response | null> {
+  const base = apiBaseUrl();
+  if (!base) return null; // mock mode: caller treats null as success
+  return fetch(`${base}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+export async function requestPasswordReset(email: string): Promise<void> {
+  await postPublic("/auth/forgot-password", { email }); // always resolves (no enumeration)
+}
+
+export async function resetPassword(
+  token: string,
+  password: string,
+): Promise<void> {
+  const res = await postPublic("/auth/reset-password", { token, password });
+  if (res && !res.ok) throw new Error("Lien invalide ou expiré");
+}
+
+export async function verifyEmailToken(token: string): Promise<void> {
+  const res = await postPublic("/auth/verify-email", { token });
+  if (res && !res.ok) throw new Error("Lien invalide ou expiré");
+}
+
+export async function resendVerification(email: string): Promise<void> {
+  await postPublic("/auth/resend-verification", { email });
+}
