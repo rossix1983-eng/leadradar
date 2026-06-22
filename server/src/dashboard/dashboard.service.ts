@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
+import { CacheService } from "../cache/cache.service";
 import { serializeOpportunity } from "../opportunities/opportunity.serializer";
 
 const include = { notes: true, tasks: true, activities: true } as const;
@@ -7,22 +8,27 @@ const STAGES = ["new", "contacted", "qualified", "demo", "negotiation", "won"];
 
 @Injectable()
 export class DashboardService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cache: CacheService,
+  ) {}
 
   async kpis() {
-    const rows = await this.prisma.opportunity.findMany();
-    const detected = rows.length || 1;
-    const won = rows.filter((r) => r.pipelineStage === "won").length;
-    const avg = rows.reduce((s, r) => s + r.intentScore, 0) / detected;
-    return {
-      prospectsDetected: rows.length,
-      conversionRate: Math.round((won / detected) * 1000) / 10,
-      monitoredConversations: 1840,
-      salesOpportunities: rows.filter(
-        (r) => !["won", "lost"].includes(r.pipelineStage),
-      ).length,
-      averageIntentScore: Math.round(avg),
-    };
+    return this.cache.getOrSet("dashboard:kpis", 30, async () => {
+      const rows = await this.prisma.opportunity.findMany();
+      const detected = rows.length || 1;
+      const won = rows.filter((r) => r.pipelineStage === "won").length;
+      const avg = rows.reduce((s, r) => s + r.intentScore, 0) / detected;
+      return {
+        prospectsDetected: rows.length,
+        conversionRate: Math.round((won / detected) * 1000) / 10,
+        monitoredConversations: 1840,
+        salesOpportunities: rows.filter(
+          (r) => !["won", "lost"].includes(r.pipelineStage),
+        ).length,
+        averageIntentScore: Math.round(avg),
+      };
+    });
   }
 
   async trends() {

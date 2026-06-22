@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { APP_GUARD, APP_INTERCEPTOR } from "@nestjs/core";
 import { HealthController } from "./health.controller";
 import { PrismaModule } from "./prisma/prisma.module";
+import { CacheModule } from "./cache/cache.module";
 import { OpportunitiesModule } from "./opportunities/opportunities.module";
 import { DashboardModule } from "./dashboard/dashboard.module";
 import { CompetitorsModule } from "./competitors/competitors.module";
@@ -17,6 +18,7 @@ import { LoggingInterceptor } from "./common/logging.interceptor";
 @Module({
   imports: [
     PrismaModule,
+    CacheModule,
     AuthModule,
     AuditModule,
     OpportunitiesModule,
