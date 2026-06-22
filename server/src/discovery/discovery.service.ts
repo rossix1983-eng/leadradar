@@ -1,6 +1,14 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
-import { serializeOpportunity } from "../opportunities/opportunity.serializer";
+import {
+  serializeOpportunity,
+  type OpportunityDto,
+} from "../opportunities/opportunity.serializer";
+import { searchReddit, toOpportunity as redditToOpportunity } from "./reddit";
+import {
+  searchHackerNews,
+  toOpportunity as hnToOpportunity,
+} from "./hackernews";
 
 const include = { notes: true, tasks: true, activities: true } as const;
 const newId = (p: string) => `${p}-${Math.random().toString(36).slice(2, 8)}`;
@@ -44,6 +52,8 @@ function deriveKeywords(input: {
 
 @Injectable()
 export class DiscoveryService {
+  private readonly logger = new Logger("DiscoveryService");
+
   constructor(private readonly prisma: PrismaService) {}
 
   async analyze(input: { url?: string; description?: string }) {
@@ -67,12 +77,77 @@ export class DiscoveryService {
     };
   }
 
-  async scan() {
+  async scan(input?: {
+    url?: string;
+    description?: string;
+    keywords?: string[];
+  }): Promise<OpportunityDto[]> {
+    // Live mode: scan real public conversations. Falls back to the seeded
+    // dataset on any failure so the endpoint never hard-fails.
+    if (process.env.DISCOVERY_LIVE) {
+      try {
+        const live = await this.scanLive(input);
+        if (live.length > 0) return live;
+      } catch (err) {
+        this.logger.error(
+          `Live scan failed, serving seeded opportunities: ${
+            err instanceof Error ? err.message : String(err)
+          }`,
+        );
+      }
+    }
     const rows = await this.prisma.opportunity.findMany({
       include,
       orderBy: { intentScore: "desc" },
       take: 12,
     });
     return rows.map(serializeOpportunity);
+  }
+
+  private async scanLive(input?: {
+    url?: string;
+    description?: string;
+    keywords?: string[];
+  }): Promise<OpportunityDto[]> {
+    const keywords =
+      input?.keywords && input.keywords.length > 0
+        ? input.keywords
+        : deriveKeywords(input ?? {});
+    const seen = new Set<string>();
+    const opportunities: OpportunityDto[] = [];
+
+    const collect = (dto: OpportunityDto) => {
+      if (seen.has(dto.id)) return;
+      seen.add(dto.id);
+      opportunities.push(dto);
+    };
+
+    for (const keyword of keywords.slice(0, 4)) {
+      // Hacker News (Algolia) — primary source, keyless and reliable.
+      try {
+        const hits = await searchHackerNews(keyword, 8);
+        for (const hit of hits) collect(hnToOpportunity(hit, keywords));
+      } catch (err) {
+        this.logger.warn(
+          `HN search failed for "${keyword}": ${
+            err instanceof Error ? err.message : String(err)
+          }`,
+        );
+      }
+      // Reddit — best-effort; skipped/ignored where its API is unreachable.
+      try {
+        const posts = await searchReddit(keyword, 8);
+        for (const post of posts) {
+          if (!post.id) continue;
+          collect(redditToOpportunity(post, keywords));
+        }
+      } catch {
+        // Reddit blocks anonymous data-center traffic; HN already covers us.
+      }
+    }
+
+    return opportunities
+      .sort((a, b) => b.intentScore - a.intentScore)
+      .slice(0, 20);
   }
 }
