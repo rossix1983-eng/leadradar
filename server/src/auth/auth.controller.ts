@@ -38,8 +38,25 @@ export class AuthController {
 
   @Public()
   @Post("login")
-  login(@Body() body: { email: string; password: string }) {
-    return this.service.login(body.email, body.password);
+  login(
+    @Body() body: { email: string; password: string; code?: string },
+  ) {
+    return this.service.login(body.email, body.password, body.code);
+  }
+
+  @Post("2fa/setup")
+  setup2fa(@Req() req: AuthedRequest) {
+    return this.service.setup2fa(req.user!.sub);
+  }
+
+  @Post("2fa/enable")
+  enable2fa(@Req() req: AuthedRequest, @Body() body: { code: string }) {
+    return this.service.enable2fa(req.user!.sub, body.code);
+  }
+
+  @Post("2fa/disable")
+  disable2fa(@Req() req: AuthedRequest, @Body() body: { code: string }) {
+    return this.service.disable2fa(req.user!.sub, body.code);
   }
 
   @Public()

@@ -80,6 +80,8 @@ model User {
   status       String
   passwordHash String  @default("")
   emailVerified Boolean @default(false)
+  totpSecret   String?
+  totpEnabled  Boolean @default(false)
 }
 
 model ApiKey {

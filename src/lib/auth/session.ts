@@ -1,20 +1,29 @@
 import { apiBaseUrl } from "@/lib/data/http/http";
 import { setToken, clearToken } from "./token";
 
-export async function signIn(email: string, password: string): Promise<void> {
+export async function signIn(
+  email: string,
+  password: string,
+  code?: string,
+): Promise<{ requires2fa: boolean }> {
   const base = apiBaseUrl();
   if (!base) {
     setToken("mock-session");
-    return;
+    return { requires2fa: false };
   }
   const res = await fetch(`${base}/auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ email, password, code }),
   });
   if (!res.ok) throw new Error("Identifiants invalides");
-  const data = (await res.json()) as { accessToken: string };
-  setToken(data.accessToken);
+  const data = (await res.json()) as {
+    accessToken?: string;
+    requires2fa?: boolean;
+  };
+  if (data.requires2fa) return { requires2fa: true };
+  if (data.accessToken) setToken(data.accessToken);
+  return { requires2fa: false };
 }
 
 export async function signUp(
