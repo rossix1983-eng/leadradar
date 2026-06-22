@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { serializeOpportunity, OpportunityDto } from "./opportunity.serializer";
+import { buildSearchWhere } from "./search";
 
 const include = { notes: true, tasks: true, activities: true } as const;
 const newId = (p: string) => `${p}-${Math.random().toString(36).slice(2, 8)}`;
@@ -21,6 +22,15 @@ export class OpportunitiesService {
 
   async list(): Promise<OpportunityDto[]> {
     const rows = await this.prisma.opportunity.findMany({ include });
+    return rows.map(serializeOpportunity);
+  }
+
+  async search(q: string): Promise<OpportunityDto[]> {
+    const rows = await this.prisma.opportunity.findMany({
+      where: buildSearchWhere(q),
+      include,
+      orderBy: { intentScore: "desc" },
+    });
     return rows.map(serializeOpportunity);
   }
 
