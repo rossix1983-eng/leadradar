@@ -126,7 +126,11 @@ async function main() {
   ];
   for (const u of users)
     await prisma.user.create({
-      data: { ...u, passwordHash: hashPassword("demo1234") },
+      data: {
+        ...u,
+        passwordHash: hashPassword("demo1234"),
+        emailVerified: true,
+      },
     });
 
   await prisma.apiKey.deleteMany();

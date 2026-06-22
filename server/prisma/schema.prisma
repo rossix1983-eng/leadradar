@@ -79,6 +79,7 @@ model User {
   avatarUrl    String?
   status       String
   passwordHash String  @default("")
+  emailVerified Boolean @default(false)
 }
 
 model ApiKey {
