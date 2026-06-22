@@ -115,9 +115,13 @@ export function tierForRole(role: string): Tier { /* mapping per D2 */ }
 
 ### Applied policy
 
-- `@Roles('admin')`: settings mutations, team management, API-key create/revoke, webhook create/update/delete.
-- `@Roles('admin','manager')`: data writes — CRM stage changes, note/task create, discovery runs, competitor edits.
-- No decorator: all GET/read endpoints (any authenticated user). `/health` + auth endpoints stay `@Public()`.
+Resolved to remove the contradiction in the chosen RBAC preview (it both granted Members CRM writes and gated all "writes" to admin/manager). CRM operations are core daily SDR work, so they stay open to all authenticated users; only resource-heavy and org-level actions are gated:
+
+- `@Roles('admin')`: settings / team / API-key / webhook mutations. **No backend routes for these exist yet** (settings is read-only on the API; mutations are frontend/mock today), so this tier is enforced via **frontend gating** now and is ready to apply server-side when those routes land in a later plan.
+- `@Roles('admin','manager')`: resource-heavy data writes that exist today — `POST /discovery/analyze`, `POST /discovery/scan`. (Competitors has no write routes yet.)
+- **No decorator (any authenticated):** all GET/read endpoints **and** the CRM writes on `opportunities` — `PATCH :id/stage`, `POST :id/notes`, `POST :id/tasks`, `PATCH :id/tasks/:taskId` (Members do daily CRM work). `/health` + auth endpoints stay `@Public()`.
+
+The `RolesGuard` is exercised end-to-end through the discovery endpoints: a `member` token gets `403`, `manager`/`admin` get `200`.
 
 ### Frontend gating
 
