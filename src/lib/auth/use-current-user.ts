@@ -9,6 +9,7 @@ export type CurrentUser = {
   email: string;
   role: string;
   tier: "admin" | "manager" | "member";
+  twoFactorEnabled: boolean;
 };
 
 const MOCK_ADMIN: CurrentUser = {
@@ -17,6 +18,7 @@ const MOCK_ADMIN: CurrentUser = {
   email: "sarah.lemoine@leadradar.io",
   role: "Admin",
   tier: "admin",
+  twoFactorEnabled: false,
 };
 
 export function useCurrentUser(): { user: CurrentUser | null; isAdmin: boolean } {
