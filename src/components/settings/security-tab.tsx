@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import { AdminOnly } from "@/components/auth/admin-only";
 import { SettingsSection } from "./settings-section";
 
 export function SecurityTab() {
@@ -16,19 +17,27 @@ export function SecurityTab() {
         title="Authentification à deux facteurs (2FA)"
         description="Renforcez la sécurité des connexions de votre équipe."
       >
-        <div className="flex items-center justify-between gap-4">
-          <Label htmlFor="twofa" className="text-sm text-muted-foreground">
-            Exiger la 2FA pour tous les utilisateurs
-          </Label>
-          <Switch
-            id="twofa"
-            checked={twoFa}
-            onCheckedChange={(c) => {
-              setTwoFa(c);
-              toast.success(c ? "2FA activée" : "2FA désactivée");
-            }}
-          />
-        </div>
+        <AdminOnly
+          fallback={
+            <p className="text-sm text-muted-foreground">
+              La politique de sécurité est gérée par les administrateurs.
+            </p>
+          }
+        >
+          <div className="flex items-center justify-between gap-4">
+            <Label htmlFor="twofa" className="text-sm text-muted-foreground">
+              Exiger la 2FA pour tous les utilisateurs
+            </Label>
+            <Switch
+              id="twofa"
+              checked={twoFa}
+              onCheckedChange={(c) => {
+                setTwoFa(c);
+                toast.success(c ? "2FA activée" : "2FA désactivée");
+              }}
+            />
+          </div>
+        </AdminOnly>
       </SettingsSection>
 
       <SettingsSection
