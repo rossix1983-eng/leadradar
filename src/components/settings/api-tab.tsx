@@ -31,6 +31,7 @@ import {
   DialogClose,
 } from "@/components/ui/dialog";
 import { ErrorState } from "@/components/feature/error-state";
+import { AdminOnly } from "@/components/auth/admin-only";
 import { SettingsSection } from "./settings-section";
 import { maskApiKey, generateApiKeySecret } from "@/lib/settings/settings";
 import { formatRelativeDate } from "@/lib/format";
@@ -95,6 +96,7 @@ export function ApiTab() {
         title="Clés API"
         description="Authentifiez vos intégrations avec l'API LeadRadar."
         action={
+          <AdminOnly>
           <Dialog onOpenChange={(o) => !o && setCreatedSecret(null)}>
             <DialogTrigger asChild>
               <Button size="sm" className="gap-2">
@@ -142,6 +144,7 @@ export function ApiTab() {
               </DialogFooter>
             </DialogContent>
           </Dialog>
+          </AdminOnly>
         }
       >
         {keysReq.error ? (

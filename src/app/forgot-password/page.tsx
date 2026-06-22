@@ -8,19 +8,21 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { isValidEmail } from "@/lib/auth/validate";
+import { requestPasswordReset } from "@/lib/auth/session";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isValidEmail(email)) {
       setError("Saisissez une adresse email valide.");
       return;
     }
     setError(null);
+    await requestPasswordReset(email);
     setSent(true);
   };
 

@@ -16,6 +16,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/feature/error-state";
+import { AdminOnly } from "@/components/auth/admin-only";
 import { SettingsSection } from "./settings-section";
 import { ToneBadge } from "./tone-badge";
 import { userStatusLabel, userStatusTone } from "@/lib/settings/settings";
@@ -53,14 +54,16 @@ export function TeamTab() {
         title="Utilisateurs"
         description="Gérez les membres de votre équipe et leurs accès."
         action={
-          <Button
-            size="sm"
-            className="gap-2"
-            onClick={() => toast.success("Invitation envoyée")}
-          >
-            <UserPlus className="size-4" />
-            Inviter un utilisateur
-          </Button>
+          <AdminOnly>
+            <Button
+              size="sm"
+              className="gap-2"
+              onClick={() => toast.success("Invitation envoyée")}
+            >
+              <UserPlus className="size-4" />
+              Inviter un utilisateur
+            </Button>
+          </AdminOnly>
         }
       >
         {error ? (
