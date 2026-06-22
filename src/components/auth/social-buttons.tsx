@@ -1,7 +1,7 @@
 "use client";
 
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { startOAuth } from "@/lib/auth/session";
 
 function GoogleIcon() {
   return (
@@ -38,14 +38,23 @@ function MicrosoftIcon() {
 }
 
 export function SocialButtons() {
-  const soon = () => toast.info("Connexion OAuth bientôt disponible");
   return (
     <div className="grid grid-cols-2 gap-3">
-      <Button type="button" variant="outline" className="gap-2" onClick={soon}>
+      <Button
+        type="button"
+        variant="outline"
+        className="gap-2"
+        onClick={() => startOAuth("google")}
+      >
         <GoogleIcon />
         Google
       </Button>
-      <Button type="button" variant="outline" className="gap-2" onClick={soon}>
+      <Button
+        type="button"
+        variant="outline"
+        className="gap-2"
+        onClick={() => startOAuth("microsoft")}
+      >
         <MicrosoftIcon />
         Microsoft
       </Button>

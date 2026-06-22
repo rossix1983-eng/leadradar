@@ -71,3 +71,13 @@ export async function verifyEmailToken(token: string): Promise<void> {
 export async function resendVerification(email: string): Promise<void> {
   await postPublic("/auth/resend-verification", { email });
 }
+
+export function startOAuth(provider: "google" | "microsoft"): void {
+  const base = apiBaseUrl();
+  if (!base) {
+    setToken("mock-session");
+    window.location.assign("/dashboard");
+    return;
+  }
+  window.location.assign(`${base}/auth/oauth/${provider}`);
+}
