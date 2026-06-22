@@ -6,6 +6,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
 } from "@nestjs/common";
 import { OpportunitiesService } from "./opportunities.service";
 
@@ -16,6 +17,12 @@ export class OpportunitiesController {
   @Get()
   list() {
     return this.service.list();
+  }
+
+  // Declared before :id so "search" isn't captured as an id param.
+  @Get("search")
+  search(@Query("q") q?: string) {
+    return this.service.search(q ?? "");
   }
 
   @Get(":id")
