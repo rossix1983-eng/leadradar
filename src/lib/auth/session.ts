@@ -1,4 +1,4 @@
-import { apiBaseUrl } from "@/lib/data/http/http";
+import { apiBaseUrl, apiFetch } from "@/lib/data/http/http";
 import { setToken, clearToken } from "./token";
 
 export async function signIn(
@@ -79,6 +79,38 @@ export async function verifyEmailToken(token: string): Promise<void> {
 
 export async function resendVerification(email: string): Promise<void> {
   await postPublic("/auth/resend-verification", { email });
+}
+
+export async function setup2fa(): Promise<{
+  secret: string;
+  otpauthUri: string;
+}> {
+  if (!apiBaseUrl()) {
+    const secret = "JBSWY3DPEHPK3PXP";
+    return {
+      secret,
+      otpauthUri: `otpauth://totp/LeadRadar:demo@leadradar.io?secret=${secret}&issuer=LeadRadar`,
+    };
+  }
+  return apiFetch<{ secret: string; otpauthUri: string }>("/auth/2fa/setup", {
+    method: "POST",
+  });
+}
+
+export async function enable2fa(code: string): Promise<void> {
+  if (!apiBaseUrl()) return;
+  await apiFetch("/auth/2fa/enable", {
+    method: "POST",
+    body: JSON.stringify({ code }),
+  });
+}
+
+export async function disable2fa(code: string): Promise<void> {
+  if (!apiBaseUrl()) return;
+  await apiFetch("/auth/2fa/disable", {
+    method: "POST",
+    body: JSON.stringify({ code }),
+  });
 }
 
 export function startOAuth(provider: "google" | "microsoft"): void {

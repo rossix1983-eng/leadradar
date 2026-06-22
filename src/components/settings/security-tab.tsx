@@ -7,12 +7,15 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { AdminOnly } from "@/components/auth/admin-only";
 import { SettingsSection } from "./settings-section";
+import { TwoFactorCard } from "./two-factor-card";
 
 export function SecurityTab() {
   const [twoFa, setTwoFa] = useState(true);
 
   return (
     <div className="space-y-6">
+      <TwoFactorCard />
+
       <SettingsSection
         title="Authentification à deux facteurs (2FA)"
         description="Renforcez la sécurité des connexions de votre équipe."
