@@ -1,7 +1,30 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
+import Anthropic from "@anthropic-ai/sdk";
 
 const newId = (p: string) => `${p}-${Math.random().toString(36).slice(2, 8)}`;
 
+const MODEL = process.env.COPILOT_MODEL ?? "claude-opus-4-8";
+
+const SYSTEM_PROMPT = [
+  "Tu es le Sales Copilot de LeadRadar, une plateforme SaaS de veille commerciale",
+  "qui détecte des prospects à forte intention d'achat dans les conversations",
+  "publiques (Reddit, X, YouTube, forums, Quora).",
+  "Tu assistes des commerciaux B2B francophones. Réponds toujours en français,",
+  "de façon concise, concrète et actionnable.",
+  "Selon la demande : rédige des emails d'approche, traite des objections,",
+  "propose des arguments de vente, ou suggère des stratégies de conversion.",
+  "Appuie-toi sur l'extrait de conversation détecté quand il est fourni, et",
+  "termine par une prochaine étape claire (ex. proposer une démo de 15 min).",
+].join(" ");
+
+export type CopilotMessage = {
+  id: string;
+  role: "assistant";
+  content: string;
+  at: string;
+};
+
+// Deterministic, zero-dependency fallback used when no API key is configured.
 function composeReply(prompt: string): string {
   const p = prompt.toLowerCase();
   if (p.includes("email") || p.includes("e-mail")) {
@@ -41,14 +64,56 @@ function composeReply(prompt: string): string {
   );
 }
 
+type ChatTurn = { role: "user" | "assistant"; content: string };
+
 @Injectable()
 export class CopilotService {
-  send(prompt: string) {
+  private readonly logger = new Logger("CopilotService");
+  private readonly client = process.env.ANTHROPIC_API_KEY
+    ? new Anthropic()
+    : null;
+
+  private message(content: string): CopilotMessage {
     return {
       id: newId("msg"),
-      role: "assistant" as const,
-      content: composeReply(prompt),
+      role: "assistant",
+      content,
       at: new Date().toISOString(),
     };
+  }
+
+  async send(prompt: string, history: ChatTurn[] = []): Promise<CopilotMessage> {
+    if (!this.client) {
+      // Dev/mock mode: no API key configured.
+      return this.message(composeReply(prompt));
+    }
+    try {
+      const messages = [
+        ...history
+          .filter((m) => m.role === "user" || m.role === "assistant")
+          .map((m) => ({ role: m.role, content: m.content })),
+        { role: "user" as const, content: prompt },
+      ];
+      const response = await this.client.messages.create({
+        model: MODEL,
+        max_tokens: 1024,
+        system: SYSTEM_PROMPT,
+        messages,
+      });
+      const text = response.content
+        .filter((b): b is Anthropic.TextBlock => b.type === "text")
+        .map((b) => b.text)
+        .join("\n")
+        .trim();
+      return this.message(text || composeReply(prompt));
+    } catch (err) {
+      // Never fail the request: degrade gracefully to the local generator.
+      this.logger.error(
+        `Claude API call failed, falling back to local reply: ${
+          err instanceof Error ? err.message : String(err)
+        }`,
+      );
+      return this.message(composeReply(prompt));
+    }
   }
 }

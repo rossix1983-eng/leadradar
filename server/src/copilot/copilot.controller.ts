@@ -6,7 +6,13 @@ export class CopilotController {
   constructor(private readonly service: CopilotService) {}
 
   @Post("send")
-  send(@Body() body: { history?: unknown; prompt: string }) {
-    return this.service.send(body?.prompt ?? "");
+  send(
+    @Body()
+    body: {
+      history?: { role: "user" | "assistant"; content: string }[];
+      prompt: string;
+    },
+  ) {
+    return this.service.send(body?.prompt ?? "", body?.history ?? []);
   }
 }
