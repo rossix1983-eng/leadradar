@@ -1,7 +1,9 @@
 import { Body, Controller, Post } from "@nestjs/common";
 import { DiscoveryService } from "./discovery.service";
+import { Roles } from "../auth/roles.decorator";
 
 @Controller("discovery")
+@Roles("admin", "manager")
 export class DiscoveryController {
   constructor(private readonly service: DiscoveryService) {}
 

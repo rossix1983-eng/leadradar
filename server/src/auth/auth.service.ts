@@ -5,6 +5,7 @@ import {
 } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { hashPassword, verifyPassword, signJwt } from "./crypto.util";
+import { tierForRole } from "./roles";
 
 const SECRET = process.env.JWT_SECRET ?? "dev-only-change-me";
 const WEEK = 7 * 24 * 60 * 60;
@@ -38,7 +39,7 @@ export class AuthService {
       throw new UnauthorizedException("Identifiants invalides");
     }
     const accessToken = signJwt(
-      { sub: user.id, email: user.email },
+      { sub: user.id, email: user.email, role: user.role },
       SECRET,
       WEEK,
     );
@@ -59,7 +60,7 @@ export class AuthService {
       },
     });
     const accessToken = signJwt(
-      { sub: user.id, email: user.email },
+      { sub: user.id, email: user.email, role: user.role },
       SECRET,
       WEEK,
     );
@@ -69,6 +70,6 @@ export class AuthService {
   async me(userId: string) {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new UnauthorizedException();
-    return publicUser(user);
+    return { ...publicUser(user), tier: tierForRole(user.role) };
   }
 }
