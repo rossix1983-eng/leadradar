@@ -9,6 +9,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { hashPassword, verifyPassword, signJwt } from "./crypto.util";
 import { signPurposeToken, verifyPurposeToken } from "./tokens";
 import { tierForRole } from "./roles";
+import { generateSecret, otpauthUri, verifyTotp } from "./totp";
 import { MAILER, type Mailer } from "../mail/mailer";
 
 const SECRET = process.env.JWT_SECRET ?? "dev-only-change-me";
@@ -25,6 +26,7 @@ function publicUser(u: {
   role: string;
   avatarUrl: string | null;
   status: string;
+  totpEnabled?: boolean;
 }) {
   return {
     id: u.id,
@@ -33,6 +35,7 @@ function publicUser(u: {
     role: u.role,
     avatarUrl: u.avatarUrl ?? undefined,
     status: u.status,
+    twoFactorEnabled: u.totpEnabled ?? false,
   };
 }
 
@@ -43,10 +46,17 @@ export class AuthService {
     @Inject(MAILER) private readonly mailer: Mailer,
   ) {}
 
-  async login(email: string, password: string) {
+  async login(email: string, password: string, code?: string) {
     const user = await this.prisma.user.findFirst({ where: { email } });
     if (!user || !verifyPassword(password, user.passwordHash)) {
       throw new UnauthorizedException("Identifiants invalides");
+    }
+    if (user.totpEnabled) {
+      // Password is valid but a second factor is required.
+      if (!code) return { requires2fa: true as const };
+      if (!user.totpSecret || !verifyTotp(user.totpSecret, code)) {
+        throw new UnauthorizedException("Code d'authentification invalide");
+      }
     }
     const accessToken = signJwt(
       { sub: user.id, email: user.email, role: user.role },
@@ -54,6 +64,54 @@ export class AuthService {
       WEEK,
     );
     return { accessToken, user: publicUser(user) };
+  }
+
+  async setup2fa(
+    userId: string,
+  ): Promise<{ secret: string; otpauthUri: string }> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new UnauthorizedException();
+    const secret = generateSecret();
+    // Store the pending secret; 2FA stays disabled until a code is confirmed.
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { totpSecret: secret, totpEnabled: false },
+    });
+    return {
+      secret,
+      otpauthUri: otpauthUri(secret, user.email, "LeadRadar"),
+    };
+  }
+
+  async enable2fa(userId: string, code: string): Promise<{ ok: true }> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user?.totpSecret) {
+      throw new BadRequestException("Configurez d'abord la 2FA");
+    }
+    if (!verifyTotp(user.totpSecret, code)) {
+      throw new BadRequestException("Code d'authentification invalide");
+    }
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { totpEnabled: true },
+    });
+    return { ok: true };
+  }
+
+  async disable2fa(userId: string, code: string): Promise<{ ok: true }> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new UnauthorizedException();
+    if (
+      user.totpEnabled &&
+      (!user.totpSecret || !verifyTotp(user.totpSecret, code))
+    ) {
+      throw new BadRequestException("Code d'authentification invalide");
+    }
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { totpEnabled: false, totpSecret: null },
+    });
+    return { ok: true };
   }
 
   async register(name: string, email: string, password: string) {

@@ -21,13 +21,22 @@ export default function LoginPage() {
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  const submitCredentials = (e: React.FormEvent) => {
+  const submitCredentials = async (e: React.FormEvent) => {
     e.preventDefault();
     const message = validateLoginForm({ email, password });
     setError(message);
-    if (!message) {
-      setStep("twofa");
-      toast.success("Code de vérification envoyé");
+    if (message) return;
+    try {
+      const { requires2fa } = await signIn(email, password);
+      if (requires2fa) {
+        setError(null);
+        setStep("twofa");
+        return;
+      }
+      toast.success("Connexion réussie");
+      router.push("/dashboard");
+    } catch {
+      setError("Identifiants invalides.");
     }
   };
 
@@ -38,12 +47,11 @@ export default function LoginPage() {
       return;
     }
     try {
-      await signIn(email, password);
+      await signIn(email, password, code);
       toast.success("Connexion réussie");
       router.push("/dashboard");
     } catch {
-      setError("Identifiants invalides.");
-      setStep("credentials");
+      setError("Code d'authentification invalide.");
     }
   };
 
@@ -51,7 +59,7 @@ export default function LoginPage() {
     return (
       <AuthShell
         title="Vérification en deux étapes"
-        subtitle={`Saisissez le code à 6 chiffres envoyé à ${email}.`}
+        subtitle="Saisissez le code à 6 chiffres de votre application d'authentification."
         footer={
           <button
             className="text-primary hover:underline"
