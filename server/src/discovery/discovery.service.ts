@@ -1,4 +1,5 @@
 import { Injectable, Logger } from "@nestjs/common";
+import Anthropic from "@anthropic-ai/sdk";
 import { PrismaService } from "../prisma/prisma.service";
 import {
   serializeOpportunity,
@@ -9,72 +10,70 @@ import {
   searchHackerNews,
   toOpportunity as hnToOpportunity,
 } from "./hackernews";
+import {
+  buildAnalysisPrompt,
+  composeAnalysis,
+  deriveKeywords,
+  parseAnalysis,
+  type AnalysisInput,
+} from "./analysis";
 
 const include = { notes: true, tasks: true, activities: true } as const;
 const newId = (p: string) => `${p}-${Math.random().toString(36).slice(2, 8)}`;
 
-const STOP_WORDS = new Set([
-  "the",
-  "and",
-  "for",
-  "with",
-  "your",
-  "you",
-  "www",
-  "com",
-  "https",
-  "http",
-  "une",
-  "des",
-  "les",
-  "pour",
-  "avec",
-]);
+const MODEL = process.env.DISCOVERY_MODEL ?? "claude-opus-4-8";
 
-function deriveKeywords(input: {
-  url?: string;
-  description?: string;
-}): string[] {
-  const raw = `${input.url ?? ""} ${input.description ?? ""}`.toLowerCase();
-  const tokens = raw
-    .replace(/https?:\/\//g, " ")
-    .split(/[^a-zà-ÿ0-9]+/i)
-    .filter((t) => t.length > 2 && !STOP_WORDS.has(t));
-  const unique = Array.from(new Set(tokens)).slice(0, 4);
-  const base = unique.length > 0 ? unique : ["solution", "saas"];
-  return [
-    ...base.map((t) => `alternative ${t}`),
-    `meilleur outil ${base[0]}`,
-    `recommandation ${base[0]}`,
-    `avis ${base[0]}`,
-  ].slice(0, 6);
-}
+const SYSTEM_PROMPT = [
+  "Tu es l'analyste produit de LeadRadar, une plateforme de veille commerciale.",
+  "À partir d'une offre B2B (URL et/ou description), tu construis le profil",
+  "client idéal (ICP), le marché cible et des mots-clés d'intention d'achat.",
+  "Tu réponds en français et renvoies STRICTEMENT du JSON, sans texte autour.",
+].join(" ");
 
 @Injectable()
 export class DiscoveryService {
   private readonly logger = new Logger("DiscoveryService");
+  private readonly client = process.env.ANTHROPIC_API_KEY
+    ? new Anthropic()
+    : null;
 
   constructor(private readonly prisma: PrismaService) {}
 
-  async analyze(input: { url?: string; description?: string }) {
-    const host = input.url
-      ? input.url.replace(/^https?:\/\//, "").split("/")[0]
-      : "votre-produit.io";
+  async analyze(input: AnalysisInput) {
+    const fields = this.client
+      ? await this.analyzeWithClaude(input)
+      : composeAnalysis(input);
     return {
       id: newId("prod"),
       url: input.url ?? "",
-      type: input.url?.includes("shopify")
-        ? "shopify"
-        : input.description
-          ? "service"
-          : "saas",
-      description:
-        input.description ??
-        `Offre analysée à partir de ${host}. Cible B2B à forte intention d'achat.`,
-      derivedICP: `Décideurs et équipes commerciales de PME/ETI évaluant une alternative à leurs outils actuels, autour de « ${host} ».`,
-      intentKeywords: deriveKeywords(input),
-      targetMarket: "PME & ETI B2B — équipes Sales / RevOps / Growth",
+      ...fields,
     };
+  }
+
+  // LLM-backed analysis with a graceful, deterministic fallback. Never throws:
+  // any API or parsing failure degrades to `composeAnalysis`.
+  private async analyzeWithClaude(input: AnalysisInput) {
+    try {
+      const response = await this.client!.messages.create({
+        model: MODEL,
+        max_tokens: 1024,
+        system: SYSTEM_PROMPT,
+        messages: [{ role: "user", content: buildAnalysisPrompt(input) }],
+      });
+      const text = response.content
+        .filter((b): b is Anthropic.TextBlock => b.type === "text")
+        .map((b) => b.text)
+        .join("\n")
+        .trim();
+      return parseAnalysis(text, input);
+    } catch (err) {
+      this.logger.error(
+        `Claude analyze failed, using deterministic analysis: ${
+          err instanceof Error ? err.message : String(err)
+        }`,
+      );
+      return composeAnalysis(input);
+    }
   }
 
   async scan(input?: {
