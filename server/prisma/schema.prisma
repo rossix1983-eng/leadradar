@@ -51,6 +51,17 @@ model Activity {
   opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
 }
 
+model Product {
+  id             String   @id
+  url            String   @default("")
+  type           String
+  description    String
+  derivedICP     String
+  targetMarket   String
+  intentKeywords String   @default("[]") // JSON-encoded string[]
+  createdAt      DateTime
+}
+
 model Competitor {
   id          String @id
   name        String

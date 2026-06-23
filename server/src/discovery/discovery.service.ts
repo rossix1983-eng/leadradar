@@ -1,4 +1,4 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import Anthropic from "@anthropic-ai/sdk";
 import { PrismaService } from "../prisma/prisma.service";
 import {
@@ -31,6 +31,11 @@ import {
   parseScores,
   toScorableItems,
 } from "./scoring";
+import {
+  serializeProduct,
+  toProductRow,
+  type ProductDto,
+} from "./product.serializer";
 
 const include = { notes: true, tasks: true, activities: true } as const;
 const newId = (p: string) => `${p}-${Math.random().toString(36).slice(2, 8)}`;
@@ -57,11 +62,46 @@ export class DiscoveryService {
     const fields = this.client
       ? await this.analyzeWithClaude(input)
       : composeAnalysis(input);
-    return {
+    const product = {
       id: newId("prod"),
       url: input.url ?? "",
       ...fields,
     };
+    // Persist the analysis so it can be listed and re-scanned later. Never let
+    // a storage hiccup break the analyze response.
+    try {
+      await this.prisma.product.create({ data: toProductRow(product) });
+    } catch (err) {
+      this.logger.warn(
+        `Failed to persist product analysis: ${
+          err instanceof Error ? err.message : String(err)
+        }`,
+      );
+    }
+    return product;
+  }
+
+  // List previously analyzed offers, most recent first.
+  async listProducts(): Promise<ProductDto[]> {
+    const rows = await this.prisma.product.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 50,
+    });
+    return rows.map(serializeProduct);
+  }
+
+  // Re-run a scan from a saved analysis, reusing its stored intent keywords.
+  async rescan(productId: string): Promise<OpportunityDto[]> {
+    const row = await this.prisma.product.findUnique({
+      where: { id: productId },
+    });
+    if (!row) throw new NotFoundException(`Product ${productId} not found`);
+    const product = serializeProduct(row);
+    return this.scan({
+      url: product.url,
+      description: product.description,
+      keywords: product.intentKeywords,
+    });
   }
 
   // LLM-backed analysis with a graceful, deterministic fallback. Never throws:
