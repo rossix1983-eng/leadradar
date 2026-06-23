@@ -26,4 +26,22 @@ export const httpOpportunityRepository: OpportunityRepository = {
       method: "PATCH",
       body: JSON.stringify({ done }),
     }),
+  importToCrm: (opp) =>
+    apiFetch<{ opportunity: Opportunity; created: boolean }>(
+      "/opportunities/import",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          username: opp.username,
+          platform: opp.platform,
+          messageExcerpt: opp.messageExcerpt,
+          sourceUrl: opp.sourceUrl,
+          intentScore: opp.intentScore,
+          urgency: opp.urgency,
+          detectedAt: opp.detectedAt,
+          conversionProbability: opp.conversionProbability,
+          tags: opp.tags,
+        }),
+      },
+    ),
 };

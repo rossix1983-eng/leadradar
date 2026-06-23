@@ -48,6 +48,37 @@ test("setTaskDone toggles completion", async () => {
   expect(fetched?.tasks.find((t) => t.id === task.id)?.done).toBe(true);
 });
 
+test("importToCrm adds a new prospect at stage 'new' and is idempotent on sourceUrl", async () => {
+  const before = (await dataClient.opportunities.list()).length;
+  const opp = {
+    id: "transient-1",
+    username: "import_test_user",
+    platform: "reddit" as const,
+    messageExcerpt: "looking for a tool",
+    sourceUrl: "https://example.com/import-test-unique",
+    intentScore: 88,
+    urgency: "high" as const,
+    detectedAt: new Date().toISOString(),
+    conversionProbability: 0.6,
+    pipelineStage: "qualified" as const,
+    tags: ["reddit"],
+    notes: [],
+    tasks: [],
+    activities: [],
+  };
+
+  const first = await dataClient.opportunities.importToCrm(opp);
+  expect(first.created).toBe(true);
+  expect(first.opportunity.pipelineStage).toBe("new");
+  expect(first.opportunity.id).not.toBe("transient-1");
+  expect((await dataClient.opportunities.list()).length).toBe(before + 1);
+
+  // Re-importing the same sourceUrl is a no-op.
+  const second = await dataClient.opportunities.importToCrm(opp);
+  expect(second.created).toBe(false);
+  expect((await dataClient.opportunities.list()).length).toBe(before + 1);
+});
+
 test("discovery.analyze derives keywords from input", async () => {
   const product = await dataClient.discovery.analyze({ url: "https://acme.io" });
   expect(product.intentKeywords.length).toBeGreaterThan(0);

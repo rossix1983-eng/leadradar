@@ -132,6 +132,31 @@ const opportunityRepository: OpportunityRepository = {
     task.done = done;
     return delay(clone(task));
   },
+  async importToCrm(opp) {
+    const existing = opportunities.find((o) => o.sourceUrl === opp.sourceUrl);
+    if (existing) {
+      return delay({ opportunity: clone(existing), created: false });
+    }
+    const imported: Opportunity = {
+      ...clone(opp),
+      id: newId("opp"),
+      pipelineStage: "new",
+      notes: [],
+      tasks: [],
+      activities: [
+        {
+          id: newId("act"),
+          opportunityId: "",
+          type: "system",
+          summary: "Importé depuis Buyer Discovery",
+          at: new Date().toISOString(),
+        },
+      ],
+    };
+    imported.activities[0].opportunityId = imported.id;
+    opportunities.push(imported);
+    return delay({ opportunity: clone(imported), created: true });
+  },
 };
 
 const STOP_WORDS = new Set([
