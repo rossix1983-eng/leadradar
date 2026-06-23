@@ -130,6 +130,34 @@ test("dashboard.kpis returns coherent figures", async () => {
   expect(kpis.pendingReminders).toBeGreaterThanOrEqual(0);
 });
 
+test("settings.inviteUser adds an invited user; role/status updates persist", async () => {
+  const email = `new.user.${Date.now()}@leadradar.io`;
+  const invited = await dataClient.settings.inviteUser({
+    name: "Nouveau Membre",
+    email,
+    role: "SDR",
+  });
+  expect(invited.status).toBe("invited");
+
+  await dataClient.settings.setUserRole(invited.id, "Sales Manager");
+  await dataClient.settings.setUserStatus(invited.id, "active");
+  const users = await dataClient.settings.users();
+  const fresh = users.find((u) => u.id === invited.id);
+  expect(fresh?.role).toBe("Sales Manager");
+  expect(fresh?.status).toBe("active");
+});
+
+test("settings.inviteUser rejects a duplicate email", async () => {
+  const existing = (await dataClient.settings.users())[0];
+  await expect(
+    dataClient.settings.inviteUser({
+      name: "Doublon",
+      email: existing.email,
+      role: "SDR",
+    }),
+  ).rejects.toThrow();
+});
+
 test("settings.createApiKey persists a key and returns the secret once", async () => {
   const before = (await dataClient.settings.apiKeys()).length;
   const { key, secret } = await dataClient.settings.createApiKey("Test key");
