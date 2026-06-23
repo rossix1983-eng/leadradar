@@ -59,6 +59,8 @@ export interface Product {
   derivedICP: string;
   intentKeywords: string[];
   targetMarket: string;
+  // Set for persisted analyses (history); absent on a fresh analyze response.
+  createdAt?: string;
 }
 
 export interface Competitor {
