@@ -41,6 +41,11 @@ yarn-error.log*
 /server/dist
 /server/prisma/dev.db
 /server/prisma/dev.db-journal
+/server/.pgdata
+/server/.setup-done
+
+# launcher (compiled binary — built from launcher/Launcher.cs)
+/LeadRadar.exe
 
 # vercel
 .vercel
