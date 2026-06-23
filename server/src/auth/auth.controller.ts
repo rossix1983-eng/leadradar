@@ -8,6 +8,7 @@ import {
   Req,
   Res,
 } from "@nestjs/common";
+import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { AuthService } from "./auth.service";
 import { Public } from "./public.decorator";
 import {
@@ -33,12 +34,14 @@ const SECRET = process.env.JWT_SECRET ?? "dev-only-change-me";
 const APP_URL = process.env.APP_URL ?? "http://localhost:3000";
 const API_URL = process.env.API_URL ?? "http://localhost:4000";
 
+@ApiTags("Authentification")
 @Controller("auth")
 export class AuthController {
   constructor(private readonly service: AuthService) {}
 
   @Public()
   @Post("login")
+  @ApiOperation({ summary: "Connexion par email / mot de passe (+ 2FA)" })
   login(
     @Req() req: AuthedRequest,
     @Body() body: { email: string; password: string; code?: string },
@@ -47,57 +50,71 @@ export class AuthController {
   }
 
   @Post("2fa/setup")
+  @ApiBearerAuth()
+  @ApiOperation({ summary: "Initialiser la double authentification (TOTP)" })
   setup2fa(@Req() req: AuthedRequest) {
     return this.service.setup2fa(req.user!.sub);
   }
 
   @Post("2fa/enable")
+  @ApiBearerAuth()
+  @ApiOperation({ summary: "Activer la 2FA avec un code de vérification" })
   enable2fa(@Req() req: AuthedRequest, @Body() body: { code: string }) {
     return this.service.enable2fa(req.user!.sub, body.code);
   }
 
   @Post("2fa/disable")
+  @ApiBearerAuth()
+  @ApiOperation({ summary: "Désactiver la 2FA" })
   disable2fa(@Req() req: AuthedRequest, @Body() body: { code: string }) {
     return this.service.disable2fa(req.user!.sub, body.code);
   }
 
   @Public()
   @Post("register")
+  @ApiOperation({ summary: "Créer un compte" })
   register(@Body() body: { name: string; email: string; password: string }) {
     return this.service.register(body.name, body.email, body.password);
   }
 
   @Get("me")
+  @ApiBearerAuth()
+  @ApiOperation({ summary: "Profil de l'utilisateur authentifié" })
   me(@Req() req: AuthedRequest) {
     return this.service.me(req.user!.sub);
   }
 
   @Public()
   @Post("forgot-password")
+  @ApiOperation({ summary: "Demander un email de réinitialisation" })
   forgotPassword(@Body() body: { email: string }) {
     return this.service.forgotPassword(body.email);
   }
 
   @Public()
   @Post("reset-password")
+  @ApiOperation({ summary: "Réinitialiser le mot de passe via un token" })
   resetPassword(@Body() body: { token: string; password: string }) {
     return this.service.resetPassword(body.token, body.password);
   }
 
   @Public()
   @Post("verify-email")
+  @ApiOperation({ summary: "Vérifier l'adresse email via un token" })
   verifyEmail(@Body() body: { token: string }) {
     return this.service.verifyEmail(body.token);
   }
 
   @Public()
   @Post("resend-verification")
+  @ApiOperation({ summary: "Renvoyer l'email de vérification" })
   resendVerification(@Body() body: { email: string }) {
     return this.service.resendVerification(body.email);
   }
 
   @Public()
   @Get("oauth/:provider")
+  @ApiOperation({ summary: "Démarrer le flux OAuth (Google / Microsoft)" })
   start(@Param("provider") provider: Provider, @Res() res: RedirectResponse) {
     const redirectUri = `${API_URL}/auth/oauth/${provider}/callback`;
     const cfg = providerConfig(provider);
@@ -117,6 +134,7 @@ export class AuthController {
 
   @Public()
   @Get("oauth/:provider/callback")
+  @ApiOperation({ summary: "Callback OAuth — échange du code et redirection" })
   async callback(
     @Param("provider") provider: Provider,
     @Query("code") code: string,
