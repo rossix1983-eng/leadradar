@@ -8,8 +8,10 @@ import { useAsync } from "@/lib/hooks/use-async";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/feature/error-state";
 import { CRM_STAGES, groupByStage } from "@/lib/crm/board";
+import { boardReminderSummary } from "@/lib/crm/reminders";
 import { KanbanColumn } from "./kanban-column";
 import { OpportunityDetail } from "./opportunity-detail";
+import { RemindersBar } from "./reminders-bar";
 
 export function KanbanBoard() {
   const { data, loading, error, reload } = useAsync(() =>
@@ -76,29 +78,33 @@ export function KanbanBoard() {
   }
 
   const grouped = groupByStage(board);
+  const reminders = boardReminderSummary(board);
 
   return (
     <>
-      <div className="flex h-[calc(100vh-12rem)] gap-4 overflow-x-auto pb-2">
-        {CRM_STAGES.map((stage) => (
-          <KanbanColumn
-            key={stage}
-            stage={stage}
-            opportunities={grouped[stage]}
-            isDropTarget={dropStage === stage}
-            onCardOpen={openDetail}
-            onCardMove={move}
-            onCardDragStart={(id) => setDragId(id)}
-            onDragOver={(e) => e.preventDefault()}
-            onDragEnter={() => setDropStage(stage)}
-            onDragLeave={() => setDropStage((s) => (s === stage ? null : s))}
-            onDrop={() => {
-              if (dragId) move(dragId, stage);
-              setDragId(null);
-              setDropStage(null);
-            }}
-          />
-        ))}
+      <div className="space-y-4">
+        <RemindersBar {...reminders} />
+        <div className="flex h-[calc(100vh-12rem)] gap-4 overflow-x-auto pb-2">
+          {CRM_STAGES.map((stage) => (
+            <KanbanColumn
+              key={stage}
+              stage={stage}
+              opportunities={grouped[stage]}
+              isDropTarget={dropStage === stage}
+              onCardOpen={openDetail}
+              onCardMove={move}
+              onCardDragStart={(id) => setDragId(id)}
+              onDragOver={(e) => e.preventDefault()}
+              onDragEnter={() => setDropStage(stage)}
+              onDragLeave={() => setDropStage((s) => (s === stage ? null : s))}
+              onDrop={() => {
+                if (dragId) move(dragId, stage);
+                setDragId(null);
+                setDropStage(null);
+              }}
+            />
+          ))}
+        </div>
       </div>
 
       <OpportunityDetail
