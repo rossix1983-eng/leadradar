@@ -1,0 +1,52 @@
+==================================================
+        LeadRadar — Comment lancer l'application
+==================================================
+
+PREREQUIS (une seule fois)
+--------------------------------------------------
+Node.js 20 ou plus doit etre installe.
+Telechargement : https://nodejs.org  (version "LTS").
+Verifier dans une invite de commandes :  node --version
+
+
+OPTION 1 — DEMO (le plus simple, pour tester)
+--------------------------------------------------
+Double-cliquez sur :   LeadRadar.exe
+
+- Compile l'application au premier lancement (peut prendre 1-2 min).
+- Ouvre automatiquement http://localhost:3000 dans le navigateur.
+- Donnees de demonstration en memoire (aucune base de donnees requise).
+- Toutes les fonctionnalites de l'interface sont utilisables.
+- Pour arreter : fermez la fenetre noire (console).
+
+C'est le mode recommande pour une premiere prise en main.
+
+
+OPTION 2 — FULL STACK (avec base de donnees reelle)
+--------------------------------------------------
+Double-cliquez sur :   Lancer-FullStack.bat
+
+- Lance une base PostgreSQL embarquee (aucune installation requise).
+- Lance l'API (http://localhost:4000) et le frontend (http://localhost:3000).
+- Les donnees (CRM, notes, taches, scans...) sont PERSISTANTES.
+- Trois fenetres s'ouvrent : Base de donnees, API, et le frontend.
+- Pour tout arreter : fermez les trois fenetres.
+
+Premiere execution : la base est migree et remplie automatiquement.
+
+
+DEPANNAGE
+--------------------------------------------------
+- "Node.js introuvable" : installez Node.js puis relancez.
+- Port 3000 deja utilise : fermez l'autre application, ou une instance
+  deja lancee de LeadRadar.
+- En full stack, si la base ne demarre pas du premier coup, fermez les
+  fenetres et relancez Lancer-FullStack.bat.
+- Documentation technique : voir README.md et README.backend.md.
+
+
+IDENTIFIANTS DE DEMO (mode full stack)
+--------------------------------------------------
+Email   : sarah.lemoine@leadradar.io
+(En mode DEMO, la connexion est simulee : tout identifiant fonctionne.)
+==================================================
