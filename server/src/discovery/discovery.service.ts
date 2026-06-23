@@ -25,6 +25,12 @@ import {
   parseAnalysis,
   type AnalysisInput,
 } from "./analysis";
+import {
+  applyScores,
+  buildScoringPrompt,
+  parseScores,
+  toScorableItems,
+} from "./scoring";
 
 const include = { notes: true, tasks: true, activities: true } as const;
 const newId = (p: string) => `${p}-${Math.random().toString(36).slice(2, 8)}`;
@@ -181,9 +187,45 @@ export class DiscoveryService {
       }
     }
 
-    return opportunities
+    const ranked = opportunities
       .sort((a, b) => b.intentScore - a.intentScore)
       .slice(0, 20);
+
+    // AI re-scoring: one batch call reasons over the actual messages and
+    // overrides the heuristic scores. Falls back silently to the heuristic.
+    return this.client ? this.scoreWithClaude(ranked) : ranked;
+  }
+
+  // Re-score a batch of opportunities with Claude. Never throws: any API or
+  // parsing failure leaves the heuristic scores in place.
+  private async scoreWithClaude(
+    opps: OpportunityDto[],
+  ): Promise<OpportunityDto[]> {
+    if (opps.length === 0) return opps;
+    const items = toScorableItems(opps);
+    try {
+      const response = await this.client!.messages.create({
+        model: MODEL,
+        max_tokens: 2048,
+        system:
+          "Tu es l'analyste d'intention d'achat de LeadRadar. Tu évalues des " +
+          "messages publics et renvoies STRICTEMENT un tableau JSON, sans texte autour.",
+        messages: [{ role: "user", content: buildScoringPrompt(items) }],
+      });
+      const text = response.content
+        .filter((b): b is Anthropic.TextBlock => b.type === "text")
+        .map((b) => b.text)
+        .join("\n")
+        .trim();
+      return applyScores(opps, parseScores(text, items));
+    } catch (err) {
+      this.logger.warn(
+        `Claude scoring failed, keeping heuristic scores: ${
+          err instanceof Error ? err.message : String(err)
+        }`,
+      );
+      return opps;
+    }
   }
 }
 
