@@ -55,3 +55,20 @@ export function opportunitiesToCsv(opps: Opportunity[]): string {
 export function csvFilename(now: Date = new Date()): string {
   return `leadradar-opportunites-${now.toISOString().slice(0, 10)}.csv`;
 }
+
+/**
+ * Trigger a browser download of the opportunities as a CSV file. Prepends a
+ * UTF-8 BOM so Excel renders accented text correctly. Returns the row count.
+ */
+export function downloadOpportunitiesCsv(opps: Opportunity[]): number {
+  const blob = new Blob(["﻿" + opportunitiesToCsv(opps)], {
+    type: "text/csv;charset=utf-8;",
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = csvFilename();
+  a.click();
+  URL.revokeObjectURL(url);
+  return opps.length;
+}
