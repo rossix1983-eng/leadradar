@@ -11,6 +11,14 @@ import {
   toOpportunity as hnToOpportunity,
 } from "./hackernews";
 import {
+  searchStackExchange,
+  toOpportunity as seToOpportunity,
+} from "./stackexchange";
+import {
+  searchYouTube,
+  toOpportunity as ytToOpportunity,
+} from "./youtube";
+import {
   buildAnalysisPrompt,
   composeAnalysis,
   deriveKeywords,
@@ -103,6 +111,43 @@ export class DiscoveryService {
     return rows.map(serializeOpportunity);
   }
 
+  // Pluggable source registry. Each source maps one keyword to opportunities;
+  // adding a new platform (X, Quora, …) is just one more entry. `bestEffort`
+  // sources fail silently (anonymous APIs that block data-center traffic or
+  // are key-gated); others log a warning so failures stay visible.
+  private readonly sources: DiscoverySource[] = [
+    {
+      name: "hackernews",
+      run: async (keyword, keywords) =>
+        (await searchHackerNews(keyword, 8)).map((hit) =>
+          hnToOpportunity(hit, keywords),
+        ),
+    },
+    {
+      name: "reddit",
+      bestEffort: true,
+      run: async (keyword, keywords) =>
+        (await searchReddit(keyword, 8))
+          .filter((post) => post.id)
+          .map((post) => redditToOpportunity(post, keywords)),
+    },
+    {
+      name: "stackexchange",
+      run: async (keyword, keywords) =>
+        (await searchStackExchange(keyword, 8)).map((q) =>
+          seToOpportunity(q, keywords),
+        ),
+    },
+    {
+      name: "youtube",
+      bestEffort: true, // key-gated: returns [] without YOUTUBE_API_KEY
+      run: async (keyword, keywords) =>
+        (await searchYouTube(keyword, 8)).map((v) =>
+          ytToOpportunity(v, keywords),
+        ),
+    },
+  ];
+
   private async scanLive(input?: {
     url?: string;
     description?: string;
@@ -122,26 +167,17 @@ export class DiscoveryService {
     };
 
     for (const keyword of keywords.slice(0, 4)) {
-      // Hacker News (Algolia) — primary source, keyless and reliable.
-      try {
-        const hits = await searchHackerNews(keyword, 8);
-        for (const hit of hits) collect(hnToOpportunity(hit, keywords));
-      } catch (err) {
-        this.logger.warn(
-          `HN search failed for "${keyword}": ${
-            err instanceof Error ? err.message : String(err)
-          }`,
-        );
-      }
-      // Reddit — best-effort; skipped/ignored where its API is unreachable.
-      try {
-        const posts = await searchReddit(keyword, 8);
-        for (const post of posts) {
-          if (!post.id) continue;
-          collect(redditToOpportunity(post, keywords));
+      for (const source of this.sources) {
+        try {
+          for (const dto of await source.run(keyword, keywords)) collect(dto);
+        } catch (err) {
+          if (source.bestEffort) continue;
+          this.logger.warn(
+            `${source.name} search failed for "${keyword}": ${
+              err instanceof Error ? err.message : String(err)
+            }`,
+          );
         }
-      } catch {
-        // Reddit blocks anonymous data-center traffic; HN already covers us.
       }
     }
 
@@ -149,4 +185,10 @@ export class DiscoveryService {
       .sort((a, b) => b.intentScore - a.intentScore)
       .slice(0, 20);
   }
+}
+
+interface DiscoverySource {
+  name: string;
+  bestEffort?: boolean;
+  run(keyword: string, keywords: string[]): Promise<OpportunityDto[]>;
 }
