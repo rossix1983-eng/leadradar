@@ -6,6 +6,7 @@ const ACCENT: Record<string, string> = {
   primary: "bg-primary/10 text-primary",
   success: "bg-success/10 text-success",
   warning: "bg-warning/10 text-warning",
+  destructive: "bg-destructive/10 text-destructive",
 };
 
 export function KpiCard({
@@ -19,7 +20,7 @@ export function KpiCard({
   label: string;
   value: string;
   caption?: string;
-  accent?: "primary" | "success" | "warning";
+  accent?: "primary" | "success" | "warning" | "destructive";
 }) {
   return (
     <Card className="shadow-sm">

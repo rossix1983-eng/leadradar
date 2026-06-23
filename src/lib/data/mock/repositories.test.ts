@@ -84,6 +84,8 @@ test("dashboard.kpis returns coherent figures", async () => {
   expect(kpis.prospectsDetected).toBeGreaterThan(0);
   expect(kpis.averageIntentScore).toBeGreaterThanOrEqual(0);
   expect(kpis.averageIntentScore).toBeLessThanOrEqual(100);
+  expect(typeof kpis.pendingReminders).toBe("number");
+  expect(kpis.pendingReminders).toBeGreaterThanOrEqual(0);
 });
 
 test("copilot.send replies with an assistant message", async () => {

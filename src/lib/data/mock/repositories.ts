@@ -27,6 +27,7 @@ import {
   seedApiKeys,
   seedWebhooks,
 } from "./seed";
+import { boardReminderSummary } from "@/lib/crm/reminders";
 
 /** Simulated network latency so loading states are exercised in the UI. */
 const delay = <T>(value: T, ms = 350): Promise<T> =>
@@ -226,6 +227,7 @@ const dashboardRepository: DashboardRepository = {
         (o) => !["won", "lost"].includes(o.pipelineStage),
       ).length,
       averageIntentScore: Math.round(avgIntent),
+      pendingReminders: boardReminderSummary(opportunities).overdue,
     };
     return delay(kpis);
   },

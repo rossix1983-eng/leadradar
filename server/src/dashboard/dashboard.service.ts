@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { CacheService } from "../cache/cache.service";
 import { serializeOpportunity } from "../opportunities/opportunity.serializer";
+import { countOverdueTasks } from "./kpis";
 
 const include = { notes: true, tasks: true, activities: true } as const;
 const STAGES = ["new", "contacted", "qualified", "demo", "negotiation", "won"];
@@ -15,7 +16,9 @@ export class DashboardService {
 
   async kpis() {
     return this.cache.getOrSet("dashboard:kpis", 30, async () => {
-      const rows = await this.prisma.opportunity.findMany();
+      const rows = await this.prisma.opportunity.findMany({
+        include: { tasks: true },
+      });
       const detected = rows.length || 1;
       const won = rows.filter((r) => r.pipelineStage === "won").length;
       const avg = rows.reduce((s, r) => s + r.intentScore, 0) / detected;
@@ -27,6 +30,7 @@ export class DashboardService {
           (r) => !["won", "lost"].includes(r.pipelineStage),
         ).length,
         averageIntentScore: Math.round(avg),
+        pendingReminders: countOverdueTasks(rows),
       };
     });
   }
