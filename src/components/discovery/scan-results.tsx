@@ -1,9 +1,12 @@
 "use client";
 
-import { SearchX } from "lucide-react";
+import { Download, SearchX } from "lucide-react";
+import { toast } from "sonner";
 import type { Opportunity } from "@/lib/data";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/feature/empty-state";
+import { downloadOpportunitiesCsv } from "@/lib/crm/export";
 import { OpportunityResultCard } from "./opportunity-result-card";
 
 export function ScanResults({
@@ -35,15 +38,31 @@ export function ScanResults({
     );
   }
 
+  const exportCsv = () => {
+    const count = downloadOpportunitiesCsv(results);
+    toast.success(`${count} opportunités exportées`);
+  };
+
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <h2 className="font-display text-lg font-semibold text-foreground">
-          {results.length} opportunités détectées
-        </h2>
-        <span className="text-xs text-muted-foreground">
-          classées par score d&apos;intention
-        </span>
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h2 className="font-display text-lg font-semibold text-foreground">
+            {results.length} opportunités détectées
+          </h2>
+          <span className="text-xs text-muted-foreground">
+            classées par score d&apos;intention
+          </span>
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          className="shrink-0 gap-2"
+          onClick={exportCsv}
+        >
+          <Download className="size-4" />
+          Exporter CSV
+        </Button>
       </div>
       {results.map((opp) => (
         <OpportunityResultCard key={opp.id} opportunity={opp} />

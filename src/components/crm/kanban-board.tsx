@@ -25,7 +25,7 @@ import {
   type BoardFilters,
 } from "@/lib/crm/board";
 import { platformLabel } from "@/lib/format";
-import { opportunitiesToCsv, csvFilename } from "@/lib/crm/export";
+import { downloadOpportunitiesCsv } from "@/lib/crm/export";
 import { boardReminderSummary } from "@/lib/crm/reminders";
 import { KanbanColumn } from "./kanban-column";
 import { OpportunityDetail } from "./opportunity-detail";
@@ -111,16 +111,8 @@ export function KanbanBoard() {
       toast.error("Aucune opportunité à exporter");
       return;
     }
-    const blob = new Blob(["﻿" + opportunitiesToCsv(visible)], {
-      type: "text/csv;charset=utf-8;",
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = csvFilename();
-    a.click();
-    URL.revokeObjectURL(url);
-    toast.success(`${visible.length} opportunités exportées`);
+    const count = downloadOpportunitiesCsv(visible);
+    toast.success(`${count} opportunités exportées`);
   };
 
   return (
