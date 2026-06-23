@@ -10,6 +10,14 @@ import {
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { AuthService } from "./auth.service";
+import {
+  LoginDto,
+  RegisterDto,
+  CodeDto,
+  EmailDto,
+  ResetPasswordDto,
+  TokenDto,
+} from "./dto";
 import { Public } from "./public.decorator";
 import {
   providerConfig,
@@ -42,10 +50,7 @@ export class AuthController {
   @Public()
   @Post("login")
   @ApiOperation({ summary: "Connexion par email / mot de passe (+ 2FA)" })
-  login(
-    @Req() req: AuthedRequest,
-    @Body() body: { email: string; password: string; code?: string },
-  ) {
+  login(@Req() req: AuthedRequest, @Body() body: LoginDto) {
     return this.service.login(body.email, body.password, body.code, req.ip);
   }
 
@@ -59,21 +64,21 @@ export class AuthController {
   @Post("2fa/enable")
   @ApiBearerAuth()
   @ApiOperation({ summary: "Activer la 2FA avec un code de vérification" })
-  enable2fa(@Req() req: AuthedRequest, @Body() body: { code: string }) {
+  enable2fa(@Req() req: AuthedRequest, @Body() body: CodeDto) {
     return this.service.enable2fa(req.user!.sub, body.code);
   }
 
   @Post("2fa/disable")
   @ApiBearerAuth()
   @ApiOperation({ summary: "Désactiver la 2FA" })
-  disable2fa(@Req() req: AuthedRequest, @Body() body: { code: string }) {
+  disable2fa(@Req() req: AuthedRequest, @Body() body: CodeDto) {
     return this.service.disable2fa(req.user!.sub, body.code);
   }
 
   @Public()
   @Post("register")
   @ApiOperation({ summary: "Créer un compte" })
-  register(@Body() body: { name: string; email: string; password: string }) {
+  register(@Body() body: RegisterDto) {
     return this.service.register(body.name, body.email, body.password);
   }
 
@@ -87,28 +92,28 @@ export class AuthController {
   @Public()
   @Post("forgot-password")
   @ApiOperation({ summary: "Demander un email de réinitialisation" })
-  forgotPassword(@Body() body: { email: string }) {
+  forgotPassword(@Body() body: EmailDto) {
     return this.service.forgotPassword(body.email);
   }
 
   @Public()
   @Post("reset-password")
   @ApiOperation({ summary: "Réinitialiser le mot de passe via un token" })
-  resetPassword(@Body() body: { token: string; password: string }) {
+  resetPassword(@Body() body: ResetPasswordDto) {
     return this.service.resetPassword(body.token, body.password);
   }
 
   @Public()
   @Post("verify-email")
   @ApiOperation({ summary: "Vérifier l'adresse email via un token" })
-  verifyEmail(@Body() body: { token: string }) {
+  verifyEmail(@Body() body: TokenDto) {
     return this.service.verifyEmail(body.token);
   }
 
   @Public()
   @Post("resend-verification")
   @ApiOperation({ summary: "Renvoyer l'email de vérification" })
-  resendVerification(@Body() body: { email: string }) {
+  resendVerification(@Body() body: EmailDto) {
     return this.service.resendVerification(body.email);
   }
 

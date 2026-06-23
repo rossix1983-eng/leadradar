@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, Patch, Post } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { DiscoveryService } from "./discovery.service";
+import { AnalyzeDto, ScanDto, ScheduleDto } from "./dto";
 import { Roles } from "../auth/roles.decorator";
 
 @ApiTags("Buyer Discovery")
@@ -11,16 +12,13 @@ export class DiscoveryController {
 
   @Post("analyze")
   @ApiOperation({ summary: "Analyser une offre et dériver l'ICP + mots-clés" })
-  analyze(@Body() body: { url?: string; description?: string }) {
+  analyze(@Body() body: AnalyzeDto) {
     return this.service.analyze(body ?? {});
   }
 
   @Post("scan")
   @ApiOperation({ summary: "Scanner les sources publiques pour des prospects" })
-  scan(
-    @Body()
-    body?: { url?: string; description?: string; keywords?: string[] },
-  ) {
+  scan(@Body() body?: ScanDto) {
     return this.service.scan(body ?? {});
   }
 
@@ -38,10 +36,7 @@ export class DiscoveryController {
 
   @Patch("products/:id/schedule")
   @ApiOperation({ summary: "Configurer la cadence de scan récurrent" })
-  setSchedule(
-    @Param("id") id: string,
-    @Body() body: { cadence: string | null },
-  ) {
+  setSchedule(@Param("id") id: string, @Body() body: ScheduleDto) {
     return this.service.setSchedule(id, body?.cadence ?? null);
   }
 }
