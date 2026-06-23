@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post } from "@nestjs/common";
+import { Body, Controller, Get, Param, Patch, Post } from "@nestjs/common";
 import { DiscoveryService } from "./discovery.service";
 import { Roles } from "../auth/roles.decorator";
 
@@ -28,5 +28,13 @@ export class DiscoveryController {
   @Post("products/:id/scan")
   rescan(@Param("id") id: string) {
     return this.service.rescan(id);
+  }
+
+  @Patch("products/:id/schedule")
+  setSchedule(
+    @Param("id") id: string,
+    @Body() body: { cadence: string | null },
+  ) {
+    return this.service.setSchedule(id, body?.cadence ?? null);
   }
 }

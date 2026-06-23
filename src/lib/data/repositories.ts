@@ -33,6 +33,7 @@ export interface DiscoveryRepository {
   scan(productId: string): Promise<Opportunity[]>;
   listProducts(): Promise<Product[]>;
   rescan(productId: string): Promise<Opportunity[]>;
+  setSchedule(productId: string, cadence: string | null): Promise<Product>;
 }
 
 export interface DashboardRepository {

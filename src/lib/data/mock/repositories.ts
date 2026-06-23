@@ -211,6 +211,17 @@ const discoveryRepository: DiscoveryRepository = {
   async rescan() {
     return delay(scanResults(), 600);
   },
+  async setSchedule(productId, cadence) {
+    const product = analyzedProducts.find((p) => p.id === productId);
+    if (!product) throw new Error(`Product ${productId} not found`);
+    product.scanCadence = cadence;
+    product.nextScanAt = cadence
+      ? new Date(
+          Date.now() + (cadence === "weekly" ? 7 : 1) * 86_400_000,
+        ).toISOString()
+      : null;
+    return delay(clone(product));
+  },
 };
 
 const dashboardRepository: DashboardRepository = {

@@ -45,3 +45,18 @@ set `DATABASE_URL` to a Postgres connection string, and re-run
 | POST | `/discovery/analyze` | analyzes an offer (AI + fallback) and **persists** it |
 | GET | `/discovery/products` | lists previously analyzed offers (most recent first) |
 | POST | `/discovery/products/:id/scan` | re-runs a scan from a saved analysis' keywords |
+| PATCH | `/discovery/products/:id/schedule` | set/clear a recurring scan cadence (`daily`/`weekly`/`null`) |
+
+## Scheduled scans
+
+Saved analyses can carry a `scanCadence` (`daily`/`weekly`). An in-process loop
+runs the scans that are due and advances their timestamps. It is **opt-in**:
+
+```bash
+DISCOVERY_SCHEDULER=1 npm run start         # enable the loop
+DISCOVERY_SCHEDULER_TICK_MS=60000           # optional, default 60s
+```
+
+A production deployment would replace the `setInterval` loop with a job queue
+(RabbitMQ). The due-detection and next-run logic lives in `discovery/schedule.ts`
+and is fully unit-tested.

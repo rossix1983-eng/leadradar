@@ -52,14 +52,17 @@ model Activity {
 }
 
 model Product {
-  id             String   @id
-  url            String   @default("")
+  id             String    @id
+  url            String    @default("")
   type           String
   description    String
   derivedICP     String
   targetMarket   String
-  intentKeywords String   @default("[]") // JSON-encoded string[]
+  intentKeywords String    @default("[]") // JSON-encoded string[]
   createdAt      DateTime
+  scanCadence    String? // null = off, else "daily" | "weekly"
+  lastScanAt     DateTime?
+  nextScanAt     DateTime?
 }
 
 model Competitor {

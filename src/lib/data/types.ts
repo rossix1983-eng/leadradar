@@ -61,6 +61,10 @@ export interface Product {
   targetMarket: string;
   // Set for persisted analyses (history); absent on a fresh analyze response.
   createdAt?: string;
+  // Recurring-scan schedule (null/absent = off).
+  scanCadence?: string | null;
+  lastScanAt?: string | null;
+  nextScanAt?: string | null;
 }
 
 export interface Competitor {
