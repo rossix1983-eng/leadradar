@@ -68,7 +68,11 @@ export interface SettingsRepository {
   company(): Promise<Company>;
   users(): Promise<User[]>;
   apiKeys(): Promise<ApiKey[]>;
+  // Generate a key; the full secret is returned once and never again.
+  createApiKey(label: string): Promise<{ key: ApiKey; secret: string }>;
+  revokeApiKey(id: string): Promise<void>;
   webhooks(): Promise<Webhook[]>;
+  setWebhookActive(id: string, active: boolean): Promise<Webhook>;
   auditLog(): Promise<AuditEntry[]>;
 }
 

@@ -388,6 +388,11 @@ const copilotRepository: CopilotRepository = {
   },
 };
 
+// Mutable copies so create/revoke/toggle persist across calls (within the
+// session), mirroring the backend's database-backed writes.
+const apiKeys = clone(seedApiKeys);
+const webhooks = clone(seedWebhooks);
+
 const settingsRepository: SettingsRepository = {
   async company() {
     return delay(clone(seedCompany));
@@ -396,10 +401,33 @@ const settingsRepository: SettingsRepository = {
     return delay(clone(seedUsers));
   },
   async apiKeys() {
-    return delay(clone(seedApiKeys));
+    return delay(clone(apiKeys));
+  },
+  async createApiKey(label) {
+    const rand = () => Math.random().toString(36).slice(2, 10);
+    const secret = `lr_live_${rand()}${rand()}`;
+    const key = {
+      id: newId("key"),
+      label: label.trim() || "Nouvelle clé",
+      prefix: secret.slice(0, 12),
+      createdAt: new Date().toISOString(),
+    };
+    apiKeys.unshift(key);
+    return delay({ key: clone(key), secret });
+  },
+  async revokeApiKey(id) {
+    const idx = apiKeys.findIndex((k) => k.id === id);
+    if (idx !== -1) apiKeys.splice(idx, 1);
+    return delay(undefined);
   },
   async webhooks() {
-    return delay(clone(seedWebhooks));
+    return delay(clone(webhooks));
+  },
+  async setWebhookActive(id, active) {
+    const hook = webhooks.find((h) => h.id === id);
+    if (!hook) throw new Error(`Webhook ${id} introuvable`);
+    hook.active = active;
+    return delay(clone(hook));
   },
   async auditLog() {
     const now = Date.now();
