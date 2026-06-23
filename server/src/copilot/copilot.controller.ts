@@ -1,7 +1,7 @@
 import { Body, Controller, Post } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { CopilotService } from "./copilot.service";
-import type { OpportunityContext } from "./context";
+import { CopilotSendDto } from "./dto";
 
 @ApiTags("Sales Copilot")
 @Controller("copilot")
@@ -12,14 +12,7 @@ export class CopilotController {
   @ApiOperation({
     summary: "Envoyer un message au copilote commercial IA",
   })
-  send(
-    @Body()
-    body: {
-      history?: { role: "user" | "assistant"; content: string }[];
-      prompt: string;
-      context?: OpportunityContext;
-    },
-  ) {
+  send(@Body() body: CopilotSendDto) {
     return this.service.send(
       body?.prompt ?? "",
       body?.history ?? [],

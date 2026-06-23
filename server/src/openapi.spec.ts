@@ -102,4 +102,34 @@ describe("OpenAPI document", () => {
     const undocumented = operations(doc).filter((op) => !op.summary);
     expect(undocumented).toEqual([]);
   });
+
+  it("documents request body schemas from DTOs", async () => {
+    const doc = await buildDocument();
+    const schemas = doc.components?.schemas ?? {};
+    for (const dto of [
+      "ImportOpportunityDto",
+      "LoginDto",
+      "AnalyzeDto",
+      "CopilotSendDto",
+    ]) {
+      expect(schemas[dto]).toBeDefined();
+    }
+
+    // The import endpoint references its DTO and exposes the documented fields.
+    const importBody = (
+      doc.paths["/opportunities/import"].post as {
+        requestBody?: {
+          content: Record<string, { schema: { $ref?: string } }>;
+        };
+      }
+    ).requestBody;
+    expect(importBody?.content["application/json"].schema.$ref).toContain(
+      "ImportOpportunityDto",
+    );
+    const importSchema = schemas.ImportOpportunityDto as {
+      properties?: Record<string, unknown>;
+    };
+    expect(importSchema.properties).toHaveProperty("username");
+    expect(importSchema.properties).toHaveProperty("intentScore");
+  });
 });
