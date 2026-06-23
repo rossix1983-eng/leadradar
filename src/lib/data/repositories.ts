@@ -26,6 +26,11 @@ export interface OpportunityRepository {
   addNote(id: string, body: string): Promise<Note>;
   addTask(id: string, title: string, dueDate: string): Promise<Task>;
   setTaskDone(id: string, taskId: string, done: boolean): Promise<Task>;
+  // Promote a discovered opportunity into the CRM pipeline. Idempotent on
+  // sourceUrl: created=false means it was already in the pipeline.
+  importToCrm(
+    opp: Opportunity,
+  ): Promise<{ opportunity: Opportunity; created: boolean }>;
 }
 
 export interface DiscoveryRepository {

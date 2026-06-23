@@ -6,6 +6,18 @@ import { buildSearchWhere } from "./search";
 const include = { notes: true, tasks: true, activities: true } as const;
 const newId = (p: string) => `${p}-${Math.random().toString(36).slice(2, 8)}`;
 
+export interface ImportOpportunityInput {
+  username: string;
+  platform: string;
+  messageExcerpt: string;
+  sourceUrl: string;
+  intentScore: number;
+  urgency: string;
+  detectedAt?: string;
+  conversionProbability: number;
+  tags?: string[];
+}
+
 const STAGE_LABEL: Record<string, string> = {
   new: "Nouveau",
   contacted: "Contacté",
@@ -49,6 +61,48 @@ export class OpportunitiesService {
     });
     if (!row) throw new NotFoundException(`Opportunity ${id} introuvable`);
     return row;
+  }
+
+  // Promote a discovered (transient) opportunity into the CRM pipeline.
+  // Idempotent on sourceUrl so re-importing the same prospect is a no-op.
+  async importOpportunity(
+    input: ImportOpportunityInput,
+  ): Promise<{ opportunity: OpportunityDto; created: boolean }> {
+    const existing = await this.prisma.opportunity.findFirst({
+      where: { sourceUrl: input.sourceUrl },
+      include,
+    });
+    if (existing) {
+      return { opportunity: serializeOpportunity(existing), created: false };
+    }
+
+    const id = newId("opp");
+    await this.prisma.opportunity.create({
+      data: {
+        id,
+        username: input.username,
+        platform: input.platform,
+        messageExcerpt: input.messageExcerpt,
+        sourceUrl: input.sourceUrl,
+        intentScore: input.intentScore,
+        urgency: input.urgency,
+        detectedAt: input.detectedAt ? new Date(input.detectedAt) : new Date(),
+        conversionProbability: input.conversionProbability,
+        pipelineStage: "new",
+        tags: JSON.stringify(input.tags ?? []),
+      },
+    });
+    await this.prisma.activity.create({
+      data: {
+        id: newId("act"),
+        opportunityId: id,
+        type: "system",
+        summary: "Importé depuis Buyer Discovery",
+        at: new Date(),
+      },
+    });
+    const row = await this.getOrThrow(id);
+    return { opportunity: serializeOpportunity(row), created: true };
   }
 
   async updateStage(id: string, stage: string): Promise<OpportunityDto> {

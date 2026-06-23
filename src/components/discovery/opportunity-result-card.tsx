@@ -1,4 +1,9 @@
-import { ExternalLink } from "lucide-react";
+"use client";
+
+import { useState } from "react";
+import { Check, ExternalLink, Loader2, Plus } from "lucide-react";
+import { toast } from "sonner";
+import { dataClient } from "@/lib/data";
 import type { Opportunity } from "@/lib/data";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -25,6 +30,26 @@ export function OpportunityResultCard({
   opportunity: Opportunity;
 }) {
   const opp = opportunity;
+  const [importing, setImporting] = useState(false);
+  const [added, setAdded] = useState(false);
+
+  const addToCrm = async () => {
+    setImporting(true);
+    try {
+      const { created } = await dataClient.opportunities.importToCrm(opp);
+      setAdded(true);
+      toast.success(
+        created
+          ? "Prospect ajouté au pipeline CRM"
+          : "Ce prospect est déjà dans votre pipeline",
+      );
+    } catch {
+      toast.error("L'ajout au CRM a échoué");
+    } finally {
+      setImporting(false);
+    }
+  };
+
   return (
     <Card className="shadow-sm transition-colors hover:border-primary/40">
       <CardContent className="flex gap-4 p-4">
@@ -65,12 +90,33 @@ export function OpportunityResultCard({
                 {formatProbability(opp.conversionProbability)}
               </span>
             </span>
-            <Button asChild variant="outline" size="sm" className="gap-2">
-              <a href={opp.sourceUrl} target="_blank" rel="noopener noreferrer">
-                <ExternalLink className="size-4" />
-                Voir la source
-              </a>
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button asChild variant="outline" size="sm" className="gap-2">
+                <a
+                  href={opp.sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <ExternalLink className="size-4" />
+                  Voir la source
+                </a>
+              </Button>
+              <Button
+                size="sm"
+                className="gap-2"
+                onClick={addToCrm}
+                disabled={importing || added}
+              >
+                {importing ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : added ? (
+                  <Check className="size-4" />
+                ) : (
+                  <Plus className="size-4" />
+                )}
+                {added ? "Ajouté" : "Ajouter au CRM"}
+              </Button>
+            </div>
           </div>
         </div>
       </CardContent>

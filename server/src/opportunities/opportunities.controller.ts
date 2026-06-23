@@ -8,7 +8,10 @@ import {
   Post,
   Query,
 } from "@nestjs/common";
-import { OpportunitiesService } from "./opportunities.service";
+import {
+  OpportunitiesService,
+  ImportOpportunityInput,
+} from "./opportunities.service";
 
 @Controller("opportunities")
 export class OpportunitiesController {
@@ -23,6 +26,12 @@ export class OpportunitiesController {
   @Get("search")
   search(@Query("q") q?: string) {
     return this.service.search(q ?? "");
+  }
+
+  // Promote a discovered opportunity into the CRM pipeline.
+  @Post("import")
+  import(@Body() body: ImportOpportunityInput) {
+    return this.service.importOpportunity(body);
   }
 
   @Get(":id")
