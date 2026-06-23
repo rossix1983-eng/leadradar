@@ -2,6 +2,7 @@ import type {
   Opportunity,
   Product,
   Competitor,
+  Swot,
   User,
   Company,
   ApiKey,
@@ -45,6 +46,7 @@ export interface DashboardRepository {
 export interface CompetitorRepository {
   list(): Promise<Competitor[]>;
   get(id: string): Promise<Competitor | null>;
+  swot(id: string): Promise<Swot>;
 }
 
 export interface CopilotRepository {

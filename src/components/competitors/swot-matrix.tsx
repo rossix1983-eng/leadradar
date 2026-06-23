@@ -1,9 +1,18 @@
 "use client";
 
-import { ThumbsUp, ThumbsDown, Target, ShieldAlert } from "lucide-react";
+import { ThumbsUp, ThumbsDown, Target, ShieldAlert, Sparkles } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { Competitor } from "@/lib/data";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { dataClient } from "@/lib/data";
+import { useAsync } from "@/lib/hooks/use-async";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+} from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { buildSwot } from "@/lib/competitors/intel";
 
@@ -40,12 +49,30 @@ function Quadrant({
 }
 
 export function SwotMatrix({ competitor }: { competitor: Competitor }) {
-  const swot = buildSwot(competitor);
+  const { data, loading } = useAsync(() =>
+    dataClient.competitors.swot(competitor.id),
+  );
+  // Degrade to the deterministic matrix if the AI analysis is unavailable.
+  const swot = data ?? buildSwot(competitor);
+
   return (
     <Card className="shadow-sm">
       <CardHeader>
-        <CardTitle>Matrice SWOT automatique</CardTitle>
+        <div className="flex items-center gap-2">
+          <Sparkles className="size-4 text-primary" />
+          <CardTitle>Matrice SWOT automatique</CardTitle>
+        </div>
+        <CardDescription>
+          Analyse concurrentielle générée à partir du profil détecté.
+        </CardDescription>
       </CardHeader>
+      {loading && !data ? (
+        <CardContent className="grid gap-3 sm:grid-cols-2">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-28 w-full rounded-lg" />
+          ))}
+        </CardContent>
+      ) : (
       <CardContent className="grid gap-3 sm:grid-cols-2">
         <Quadrant
           title="Forces"
@@ -72,6 +99,7 @@ export function SwotMatrix({ competitor }: { competitor: Competitor }) {
           className="border-warning/30 bg-warning/5"
         />
       </CardContent>
+      )}
     </Card>
   );
 }

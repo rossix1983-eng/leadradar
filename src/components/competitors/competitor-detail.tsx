@@ -100,7 +100,7 @@ export function CompetitorDetail({ competitor }: { competitor: Competitor }) {
         </CardContent>
       </Card>
 
-      <SwotMatrix competitor={c} />
+      <SwotMatrix key={c.id} competitor={c} />
     </div>
   );
 }
