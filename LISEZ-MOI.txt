@@ -9,9 +9,16 @@ Telechargement : https://nodejs.org  (version "LTS").
 Verifier dans une invite de commandes :  node --version
 
 
+RACCOURCI BUREAU
+--------------------------------------------------
+Pour avoir l'icone LeadRadar sur le bureau, double-cliquez une fois sur :
+   Installer-Raccourci-Bureau.bat
+Un raccourci "LeadRadar" apparait alors sur le bureau.
+
+
 OPTION 1 — DEMO (le plus simple, pour tester)
 --------------------------------------------------
-Double-cliquez sur :   LeadRadar.exe
+Double-cliquez sur :   LeadRadar.exe  (ou le raccourci du bureau)
 
 - Compile l'application au premier lancement (peut prendre 1-2 min).
 - Ouvre automatiquement http://localhost:3000 dans le navigateur.
