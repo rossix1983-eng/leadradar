@@ -121,6 +121,16 @@ export interface CopilotMessage {
   at: string;
 }
 
+// Optional prospect context attached to a Copilot request, so replies can be
+// grounded in a specific detected opportunity.
+export interface OpportunityContext {
+  username: string;
+  platform: string;
+  messageExcerpt: string;
+  intentScore: number;
+  urgency: string;
+}
+
 export interface AuditEntry {
   id: string;
   userId: string | null;

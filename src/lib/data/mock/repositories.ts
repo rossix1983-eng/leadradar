@@ -339,7 +339,7 @@ function composeCopilotReply(prompt: string): string {
 }
 
 const copilotRepository: CopilotRepository = {
-  async send(_history, prompt) {
+  async send(_history, prompt, _context) {
     const reply: CopilotMessage = {
       id: newId("msg"),
       role: "assistant",

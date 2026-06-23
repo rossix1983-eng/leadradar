@@ -8,6 +8,7 @@ import type {
   ApiKey,
   Webhook,
   CopilotMessage,
+  OpportunityContext,
   AuditEntry,
   DashboardKpis,
   TrendPoint,
@@ -50,7 +51,11 @@ export interface CompetitorRepository {
 }
 
 export interface CopilotRepository {
-  send(history: CopilotMessage[], prompt: string): Promise<CopilotMessage>;
+  send(
+    history: CopilotMessage[],
+    prompt: string,
+    context?: OpportunityContext,
+  ): Promise<CopilotMessage>;
 }
 
 export interface SettingsRepository {

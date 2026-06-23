@@ -1,4 +1,4 @@
-import type { CopilotMessage } from "@/lib/data";
+import type { CopilotMessage, Opportunity, OpportunityContext } from "@/lib/data";
 
 export const STARTER_PROMPTS: { label: string; prompt: string }[] = [
   {
@@ -29,5 +29,16 @@ export function createUserMessage(content: string): CopilotMessage {
     role: "user",
     content,
     at: new Date().toISOString(),
+  };
+}
+
+// Project a detected opportunity down to the context the Copilot needs.
+export function toOpportunityContext(opp: Opportunity): OpportunityContext {
+  return {
+    username: opp.username,
+    platform: opp.platform,
+    messageExcerpt: opp.messageExcerpt,
+    intentScore: opp.intentScore,
+    urgency: opp.urgency,
   };
 }
