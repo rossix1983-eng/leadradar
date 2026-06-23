@@ -4,6 +4,8 @@ import {
   groupByStage,
   applyStageChange,
   filterOpportunities,
+  applyBoardFilters,
+  DEFAULT_BOARD_FILTERS,
 } from "./board";
 import type { Opportunity } from "@/lib/data";
 
@@ -83,5 +85,39 @@ describe("filterOpportunities", () => {
     expect(filterOpportunities(list, "alice")).toHaveLength(1);
     expect(filterOpportunities(list, "prospection")).toHaveLength(1);
     expect(filterOpportunities(list, "zzz")).toHaveLength(0);
+  });
+});
+
+describe("applyBoardFilters", () => {
+  const list: Opportunity[] = [
+    { ...mk("a", "new"), username: "alice", platform: "reddit", intentScore: 90 },
+    { ...mk("b", "new"), username: "bob", platform: "youtube", intentScore: 40 },
+    { ...mk("c", "new"), username: "carol", platform: "youtube", intentScore: 75 },
+  ];
+
+  test("defaults keep everything", () => {
+    expect(applyBoardFilters(list, DEFAULT_BOARD_FILTERS)).toHaveLength(3);
+  });
+
+  test("platform facet narrows to one platform", () => {
+    const r = applyBoardFilters(list, {
+      ...DEFAULT_BOARD_FILTERS,
+      platform: "youtube",
+    });
+    expect(r.map((o) => o.id)).toEqual(["b", "c"]);
+  });
+
+  test("minScore facet keeps only opportunities at or above the floor", () => {
+    const r = applyBoardFilters(list, { ...DEFAULT_BOARD_FILTERS, minScore: 75 });
+    expect(r.map((o) => o.id)).toEqual(["a", "c"]);
+  });
+
+  test("facets compose (platform AND score AND query)", () => {
+    const r = applyBoardFilters(list, {
+      query: "carol",
+      platform: "youtube",
+      minScore: 70,
+    });
+    expect(r.map((o) => o.id)).toEqual(["c"]);
   });
 });

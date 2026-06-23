@@ -4,18 +4,34 @@ import { useMemo, useState } from "react";
 import { Download, Search } from "lucide-react";
 import { toast } from "sonner";
 import { dataClient } from "@/lib/data";
-import type { Opportunity, PipelineStage } from "@/lib/data";
+import type { Opportunity, PipelineStage, Platform } from "@/lib/data";
 import { useAsync } from "@/lib/hooks/use-async";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/feature/error-state";
-import { CRM_STAGES, groupByStage, filterOpportunities } from "@/lib/crm/board";
+import {
+  CRM_STAGES,
+  groupByStage,
+  applyBoardFilters,
+  DEFAULT_BOARD_FILTERS,
+  type BoardFilters,
+} from "@/lib/crm/board";
+import { platformLabel } from "@/lib/format";
 import { opportunitiesToCsv, csvFilename } from "@/lib/crm/export";
 import { boardReminderSummary } from "@/lib/crm/reminders";
 import { KanbanColumn } from "./kanban-column";
 import { OpportunityDetail } from "./opportunity-detail";
 import { RemindersBar } from "./reminders-bar";
+
+const PLATFORMS: Platform[] = ["reddit", "youtube", "x", "quora", "forum", "blog"];
 
 export function KanbanBoard() {
   const { data, loading, error, reload } = useAsync(() =>
@@ -28,7 +44,11 @@ export function KanbanBoard() {
   const [dropStage, setDropStage] = useState<PipelineStage | null>(null);
   const [selected, setSelected] = useState<Opportunity | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
-  const [query, setQuery] = useState("");
+  const [filters, setFilters] = useState<BoardFilters>(DEFAULT_BOARD_FILTERS);
+  const filtersActive =
+    filters.query.trim() !== "" ||
+    filters.platform !== "all" ||
+    filters.minScore > 0;
 
   const board = useMemo<Opportunity[]>(
     () =>
@@ -82,7 +102,7 @@ export function KanbanBoard() {
     );
   }
 
-  const visible = filterOpportunities(board, query);
+  const visible = applyBoardFilters(board, filters);
   const grouped = groupByStage(visible);
   const reminders = boardReminderSummary(board);
 
@@ -107,19 +127,68 @@ export function KanbanBoard() {
     <>
       <div className="space-y-4">
         <RemindersBar {...reminders} />
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-3">
           <div className="relative w-full max-w-sm">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              value={filters.query}
+              onChange={(e) =>
+                setFilters((f) => ({ ...f, query: e.target.value }))
+              }
               placeholder="Rechercher un prospect, une plateforme, un tag…"
               className="pl-9"
               aria-label="Rechercher une opportunité"
             />
           </div>
-          <div className="flex shrink-0 items-center gap-3">
-            {query.trim() && (
+
+          <Select
+            value={filters.platform}
+            onValueChange={(v) =>
+              setFilters((f) => ({ ...f, platform: v as BoardFilters["platform"] }))
+            }
+          >
+            <SelectTrigger size="sm" aria-label="Filtrer par plateforme">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Toutes plateformes</SelectItem>
+              {PLATFORMS.map((p) => (
+                <SelectItem key={p} value={p}>
+                  {platformLabel(p)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={String(filters.minScore)}
+            onValueChange={(v) =>
+              setFilters((f) => ({ ...f, minScore: Number(v) }))
+            }
+          >
+            <SelectTrigger size="sm" aria-label="Filtrer par score d'intention">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="0">Tous scores</SelectItem>
+              <SelectItem value="50">Score ≥ 50</SelectItem>
+              <SelectItem value="70">Score ≥ 70</SelectItem>
+              <SelectItem value="85">Score ≥ 85</SelectItem>
+            </SelectContent>
+          </Select>
+
+          {filtersActive && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setFilters(DEFAULT_BOARD_FILTERS)}
+            >
+              Réinitialiser
+            </Button>
+          )}
+
+          <div className="ml-auto flex shrink-0 items-center gap-3">
+            {filtersActive && (
               <p className="text-sm text-muted-foreground">
                 {visible.length} résultat{visible.length === 1 ? "" : "s"}
               </p>

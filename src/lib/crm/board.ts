@@ -1,4 +1,4 @@
-import type { PipelineStage, Opportunity } from "@/lib/data";
+import type { PipelineStage, Opportunity, Platform } from "@/lib/data";
 
 export const CRM_STAGES: PipelineStage[] = [
   "new",
@@ -34,6 +34,36 @@ export function filterOpportunities(
       .toLowerCase()
       .includes(term),
   );
+}
+
+export interface BoardFilters {
+  query: string;
+  // "all" (or absent) keeps every platform.
+  platform: Platform | "all";
+  // Keep opportunities whose intentScore is >= this threshold (0 = no floor).
+  minScore: number;
+}
+
+export const DEFAULT_BOARD_FILTERS: BoardFilters = {
+  query: "",
+  platform: "all",
+  minScore: 0,
+};
+
+// Compose the text search with the platform and min-score facets. Each facet is
+// independent; an opportunity must satisfy all active ones to remain.
+export function applyBoardFilters(
+  opps: Opportunity[],
+  filters: BoardFilters,
+): Opportunity[] {
+  let result = filterOpportunities(opps, filters.query);
+  if (filters.platform !== "all") {
+    result = result.filter((o) => o.platform === filters.platform);
+  }
+  if (filters.minScore > 0) {
+    result = result.filter((o) => o.intentScore >= filters.minScore);
+  }
+  return result;
 }
 
 export function applyStageChange(
