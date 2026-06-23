@@ -130,6 +130,28 @@ test("dashboard.kpis returns coherent figures", async () => {
   expect(kpis.pendingReminders).toBeGreaterThanOrEqual(0);
 });
 
+test("settings.createApiKey persists a key and returns the secret once", async () => {
+  const before = (await dataClient.settings.apiKeys()).length;
+  const { key, secret } = await dataClient.settings.createApiKey("Test key");
+  expect(secret).toMatch(/^lr_live_/);
+  expect(key.label).toBe("Test key");
+  const after = await dataClient.settings.apiKeys();
+  expect(after.length).toBe(before + 1);
+  expect(after.some((k) => k.id === key.id)).toBe(true);
+
+  await dataClient.settings.revokeApiKey(key.id);
+  const afterRevoke = await dataClient.settings.apiKeys();
+  expect(afterRevoke.some((k) => k.id === key.id)).toBe(false);
+});
+
+test("settings.setWebhookActive toggles persistently", async () => {
+  const [hook] = await dataClient.settings.webhooks();
+  const updated = await dataClient.settings.setWebhookActive(hook.id, !hook.active);
+  expect(updated.active).toBe(!hook.active);
+  const fetched = await dataClient.settings.webhooks();
+  expect(fetched.find((h) => h.id === hook.id)?.active).toBe(!hook.active);
+});
+
 test("copilot.send replies with an assistant message", async () => {
   const reply = await dataClient.copilot.send([], "Rédige un email d'approche");
   expect(reply.role).toBe("assistant");

@@ -33,7 +33,7 @@ import {
 import { ErrorState } from "@/components/feature/error-state";
 import { AdminOnly } from "@/components/auth/admin-only";
 import { SettingsSection } from "./settings-section";
-import { maskApiKey, generateApiKeySecret } from "@/lib/settings/settings";
+import { maskApiKey } from "@/lib/settings/settings";
 import { formatRelativeDate } from "@/lib/format";
 
 export function ApiTab() {
@@ -65,29 +65,47 @@ export function ApiTab() {
     [hooksReq.data, hookOverrides],
   );
 
-  const createKey = () => {
-    const secret = generateApiKeySecret();
-    const key: ApiKey = {
-      id: `key-${Date.now()}`,
-      label: label.trim() || "Nouvelle clé",
-      prefix: secret.slice(0, 12),
-      createdAt: new Date().toISOString(),
-    };
-    setAddedKeys((prev) => [key, ...prev]);
-    setCreatedSecret(secret);
-    setLabel("");
-    toast.success("Clé API créée");
+  const [creating, setCreating] = useState(false);
+
+  const createKey = async () => {
+    setCreating(true);
+    try {
+      const { key, secret } = await dataClient.settings.createApiKey(label);
+      setAddedKeys((prev) => [key, ...prev]);
+      setCreatedSecret(secret);
+      setLabel("");
+      toast.success("Clé API créée");
+    } catch {
+      toast.error("La création de la clé a échoué");
+    } finally {
+      setCreating(false);
+    }
   };
 
-  const revokeKey = (id: string) => {
+  const revokeKey = async (id: string) => {
+    const previouslyAdded = addedKeys.some((k) => k.id === id);
+    // Optimistic removal, rolled back on failure.
     setAddedKeys((prev) => prev.filter((k) => k.id !== id));
     setRevokedIds((prev) => [...prev, id]);
-    toast.success("Clé révoquée");
+    try {
+      await dataClient.settings.revokeApiKey(id);
+      toast.success("Clé révoquée");
+    } catch {
+      setRevokedIds((prev) => prev.filter((x) => x !== id));
+      if (previouslyAdded) keysReq.reload();
+      toast.error("La révocation a échoué");
+    }
   };
 
-  const toggleHook = (id: string, active: boolean) => {
+  const toggleHook = async (id: string, active: boolean) => {
     setHookOverrides((prev) => ({ ...prev, [id]: active }));
-    toast.success(active ? "Webhook activé" : "Webhook désactivé");
+    try {
+      await dataClient.settings.setWebhookActive(id, active);
+      toast.success(active ? "Webhook activé" : "Webhook désactivé");
+    } catch {
+      setHookOverrides((prev) => ({ ...prev, [id]: !active }));
+      toast.error("La mise à jour du webhook a échoué");
+    }
   };
 
   return (
@@ -139,7 +157,9 @@ export function ApiTab() {
                     <Button>Terminé</Button>
                   </DialogClose>
                 ) : (
-                  <Button onClick={createKey}>Générer la clé</Button>
+                  <Button onClick={createKey} disabled={creating}>
+                    {creating ? "Génération…" : "Générer la clé"}
+                  </Button>
                 )}
               </DialogFooter>
             </DialogContent>
