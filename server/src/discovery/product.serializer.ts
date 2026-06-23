@@ -10,6 +10,9 @@ export interface ProductDto {
   targetMarket: string;
   intentKeywords: string[];
   createdAt: string;
+  scanCadence: string | null;
+  lastScanAt: string | null;
+  nextScanAt: string | null;
 }
 
 export function serializeProduct(row: Row): ProductDto {
@@ -22,6 +25,9 @@ export function serializeProduct(row: Row): ProductDto {
     targetMarket: row.targetMarket,
     intentKeywords: JSON.parse(row.intentKeywords) as string[],
     createdAt: row.createdAt.toISOString(),
+    scanCadence: row.scanCadence ?? null,
+    lastScanAt: row.lastScanAt ? row.lastScanAt.toISOString() : null,
+    nextScanAt: row.nextScanAt ? row.nextScanAt.toISOString() : null,
   };
 }
 
@@ -40,5 +46,8 @@ export function toProductRow(
     targetMarket: product.targetMarket,
     intentKeywords: JSON.stringify(product.intentKeywords),
     createdAt,
+    scanCadence: null,
+    lastScanAt: null,
+    nextScanAt: null,
   };
 }

@@ -15,4 +15,9 @@ export const httpDiscoveryRepository: DiscoveryRepository = {
       `/discovery/products/${encodeURIComponent(productId)}/scan`,
       { method: "POST" },
     ),
+  setSchedule: (productId, cadence) =>
+    apiFetch<Product>(
+      `/discovery/products/${encodeURIComponent(productId)}/schedule`,
+      { method: "PATCH", body: JSON.stringify({ cadence }) },
+    ),
 };

@@ -65,6 +65,18 @@ export function DiscoveryEngine() {
     }
   };
 
+  const handleSchedule = async (saved: Product, cadence: string | null) => {
+    try {
+      await dataClient.discovery.setSchedule(saved.id, cadence);
+      refreshProducts();
+      toast.success(
+        cadence ? "Scan programmé" : "Planification désactivée",
+      );
+    } catch {
+      toast.error("La planification a échoué.");
+    }
+  };
+
   const handleRescan = async (saved: Product) => {
     setRescanningId(saved.id);
     setProduct(saved);
@@ -96,6 +108,7 @@ export function DiscoveryEngine() {
         <SavedAnalyses
           products={products}
           onRescan={handleRescan}
+          onSchedule={handleSchedule}
           rescanningId={rescanningId}
         />
       </div>

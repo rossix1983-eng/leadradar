@@ -10,6 +10,9 @@ const row: Row = {
   targetMarket: "PME B2B",
   intentKeywords: JSON.stringify(["alternative à x", "meilleur outil y"]),
   createdAt: new Date("2026-06-23T10:00:00.000Z"),
+  scanCadence: null,
+  lastScanAt: null,
+  nextScanAt: null,
 };
 
 describe("serializeProduct", () => {

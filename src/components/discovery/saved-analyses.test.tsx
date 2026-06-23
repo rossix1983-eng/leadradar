@@ -20,6 +20,7 @@ test("renders a saved analysis and triggers re-scan on click", () => {
     <SavedAnalyses
       products={[product]}
       onRescan={onRescan}
+      onSchedule={vi.fn()}
       rescanningId={null}
     />,
   );
@@ -33,6 +34,7 @@ test("disables the button while that analysis is re-scanning", () => {
     <SavedAnalyses
       products={[product]}
       onRescan={vi.fn()}
+      onSchedule={vi.fn()}
       rescanningId="prod-1"
     />,
   );
@@ -41,9 +43,26 @@ test("disables the button while that analysis is re-scanning", () => {
   ).toBe(true);
 });
 
+test("shows the active cadence badge when scheduled", () => {
+  render(
+    <SavedAnalyses
+      products={[{ ...product, scanCadence: "weekly" }]}
+      onRescan={vi.fn()}
+      onSchedule={vi.fn()}
+      rescanningId={null}
+    />,
+  );
+  expect(screen.getByText("Hebdo")).toBeDefined();
+});
+
 test("shows an empty state when there are no analyses", () => {
   render(
-    <SavedAnalyses products={[]} onRescan={vi.fn()} rescanningId={null} />,
+    <SavedAnalyses
+      products={[]}
+      onRescan={vi.fn()}
+      onSchedule={vi.fn()}
+      rescanningId={null}
+    />,
   );
   expect(screen.getByText(/aucune analyse sauvegardée/i)).toBeDefined();
 });

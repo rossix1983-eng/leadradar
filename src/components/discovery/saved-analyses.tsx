@@ -1,6 +1,6 @@
 "use client";
 
-import { History, Loader2, RotateCw } from "lucide-react";
+import { History, Loader2, RotateCw, Clock } from "lucide-react";
 import type { Product } from "@/lib/data";
 import {
   Card,
@@ -11,16 +11,27 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { EmptyState } from "@/components/feature/empty-state";
 import { formatRelativeDate, productTypeLabel } from "@/lib/format";
+
+const CADENCE_VALUE = (c: Product["scanCadence"]) => c ?? "off";
 
 export function SavedAnalyses({
   products,
   onRescan,
+  onSchedule,
   rescanningId,
 }: {
   products: Product[];
   onRescan: (product: Product) => void;
+  onSchedule: (product: Product, cadence: string | null) => void;
   rescanningId: string | null;
 }) {
   return (
@@ -60,13 +71,42 @@ export function SavedAnalyses({
                         {productTypeLabel(product.type)}
                       </Badge>
                     </p>
-                    <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                    <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-muted-foreground">
                       {product.intentKeywords.slice(0, 3).join(" · ")}
                       {product.createdAt && (
                         <> · {formatRelativeDate(product.createdAt)}</>
                       )}
+                      {product.scanCadence && (
+                        <Badge
+                          variant="outline"
+                          className="gap-1 border-primary/30 text-[10px] text-primary"
+                        >
+                          <Clock className="size-2.5" />
+                          {product.scanCadence === "weekly"
+                            ? "Hebdo"
+                            : "Quotidien"}
+                        </Badge>
+                      )}
                     </p>
                   </div>
+                  <Select
+                    value={CADENCE_VALUE(product.scanCadence)}
+                    onValueChange={(v) =>
+                      onSchedule(product, v === "off" ? null : v)
+                    }
+                  >
+                    <SelectTrigger
+                      className="h-9 w-[7.5rem] shrink-0"
+                      aria-label="Planifier le scan"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="off">Manuel</SelectItem>
+                      <SelectItem value="daily">Quotidien</SelectItem>
+                      <SelectItem value="weekly">Hebdomadaire</SelectItem>
+                    </SelectContent>
+                  </Select>
                   <Button
                     variant="outline"
                     size="sm"

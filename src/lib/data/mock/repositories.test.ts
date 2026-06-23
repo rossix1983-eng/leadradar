@@ -70,6 +70,17 @@ test("discovery.rescan returns scan results", async () => {
   expect(results.length).toBeGreaterThan(0);
 });
 
+test("discovery.setSchedule sets and clears the scan cadence", async () => {
+  const product = await dataClient.discovery.analyze({ url: "https://sched.io" });
+  const scheduled = await dataClient.discovery.setSchedule(product.id, "weekly");
+  expect(scheduled.scanCadence).toBe("weekly");
+  expect(scheduled.nextScanAt).toBeTruthy();
+
+  const cleared = await dataClient.discovery.setSchedule(product.id, null);
+  expect(cleared.scanCadence).toBeNull();
+  expect(cleared.nextScanAt).toBeNull();
+});
+
 test("competitors.swot returns the four SWOT quadrants", async () => {
   const list = await dataClient.competitors.list();
   const swot = await dataClient.competitors.swot(list[0].id);

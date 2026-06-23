@@ -1,4 +1,9 @@
-import { Injectable, Logger, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from "@nestjs/common";
 import Anthropic from "@anthropic-ai/sdk";
 import { PrismaService } from "../prisma/prisma.service";
 import {
@@ -36,6 +41,7 @@ import {
   toProductRow,
   type ProductDto,
 } from "./product.serializer";
+import { computeNextRun, dueProducts, isValidCadence } from "./schedule";
 
 const include = { notes: true, tasks: true, activities: true } as const;
 const newId = (p: string) => `${p}-${Math.random().toString(36).slice(2, 8)}`;
@@ -102,6 +108,60 @@ export class DiscoveryService {
       description: product.description,
       keywords: product.intentKeywords,
     });
+  }
+
+  // Set (or clear, with null) a recurring scan cadence on a saved analysis.
+  async setSchedule(
+    productId: string,
+    cadence: string | null,
+  ): Promise<ProductDto> {
+    const exists = await this.prisma.product.findUnique({
+      where: { id: productId },
+    });
+    if (!exists) throw new NotFoundException(`Product ${productId} not found`);
+    if (cadence !== null && !isValidCadence(cadence)) {
+      throw new BadRequestException(`Invalid cadence: ${cadence}`);
+    }
+    const nextScanAt = cadence ? computeNextRun(cadence) : null;
+    const row = await this.prisma.product.update({
+      where: { id: productId },
+      data: { scanCadence: cadence, nextScanAt },
+    });
+    return serializeProduct(row);
+  }
+
+  // Run every scheduled scan that is due, advancing its timestamps. Called by
+  // the scheduler; returns the number of products scanned. Never throws — a
+  // single product's failure is logged and skipped.
+  async runDueScans(now: Date = new Date()): Promise<number> {
+    const scheduled = await this.prisma.product.findMany({
+      where: { scanCadence: { not: null } },
+    });
+    const due = dueProducts(scheduled, now);
+    for (const row of due) {
+      try {
+        const product = serializeProduct(row);
+        await this.scan({
+          url: product.url,
+          description: product.description,
+          keywords: product.intentKeywords,
+        });
+        await this.prisma.product.update({
+          where: { id: row.id },
+          data: {
+            lastScanAt: now,
+            nextScanAt: computeNextRun(row.scanCadence!, now),
+          },
+        });
+      } catch (err) {
+        this.logger.error(
+          `Scheduled scan failed for ${row.id}: ${
+            err instanceof Error ? err.message : String(err)
+          }`,
+        );
+      }
+    }
+    return due.length;
   }
 
   // LLM-backed analysis with a graceful, deterministic fallback. Never throws:
