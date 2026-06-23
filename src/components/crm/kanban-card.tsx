@@ -1,7 +1,8 @@
 "use client";
 
-import { GripVertical, MoveRight } from "lucide-react";
+import { GripVertical, MoveRight, AlarmClock } from "lucide-react";
 import type { Opportunity, PipelineStage } from "@/lib/data";
+import { openTaskCount, overdueTaskCount } from "@/lib/crm/reminders";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -42,6 +43,8 @@ export function KanbanCard({
 }) {
   const opp = opportunity;
   const otherStages = CRM_STAGES.filter((s) => s !== opp.pipelineStage);
+  const openTasks = openTaskCount(opp);
+  const overdue = overdueTaskCount(opp);
 
   return (
     <Card
@@ -84,10 +87,20 @@ export function KanbanCard({
             {opp.notes.length} note{opp.notes.length > 1 ? "s" : ""}
           </span>
         )}
-        {opp.tasks.length > 0 && (
-          <span className="text-[10px] text-muted-foreground">
-            {opp.tasks.length} tâche{opp.tasks.length > 1 ? "s" : ""}
-          </span>
+        {overdue > 0 ? (
+          <Badge
+            variant="outline"
+            className={cn("gap-1 text-[10px]", TONE_CLASS.destructive)}
+          >
+            <AlarmClock className="size-3" />
+            {overdue} en retard
+          </Badge>
+        ) : (
+          openTasks > 0 && (
+            <span className="text-[10px] text-muted-foreground">
+              {openTasks} tâche{openTasks > 1 ? "s" : ""}
+            </span>
+          )
         )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
