@@ -1,5 +1,9 @@
 import { Injectable, Logger } from "@nestjs/common";
 import Anthropic from "@anthropic-ai/sdk";
+import {
+  formatOpportunityContext,
+  type OpportunityContext,
+} from "./context";
 
 const newId = (p: string) => `${p}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -82,17 +86,25 @@ export class CopilotService {
     };
   }
 
-  async send(prompt: string, history: ChatTurn[] = []): Promise<CopilotMessage> {
+  async send(
+    prompt: string,
+    history: ChatTurn[] = [],
+    context?: OpportunityContext,
+  ): Promise<CopilotMessage> {
     if (!this.client) {
       // Dev/mock mode: no API key configured.
       return this.message(composeReply(prompt));
     }
+    // Ground the reply in the selected prospect when one is provided.
+    const userContent = context
+      ? `${formatOpportunityContext(context)}\n\n${prompt}`
+      : prompt;
     try {
       const messages = [
         ...history
           .filter((m) => m.role === "user" || m.role === "assistant")
           .map((m) => ({ role: m.role, content: m.content })),
-        { role: "user" as const, content: prompt },
+        { role: "user" as const, content: userContent },
       ];
       const response = await this.client.messages.create({
         model: MODEL,

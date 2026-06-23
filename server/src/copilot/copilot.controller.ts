@@ -1,5 +1,6 @@
 import { Body, Controller, Post } from "@nestjs/common";
 import { CopilotService } from "./copilot.service";
+import type { OpportunityContext } from "./context";
 
 @Controller("copilot")
 export class CopilotController {
@@ -11,8 +12,13 @@ export class CopilotController {
     body: {
       history?: { role: "user" | "assistant"; content: string }[];
       prompt: string;
+      context?: OpportunityContext;
     },
   ) {
-    return this.service.send(body?.prompt ?? "", body?.history ?? []);
+    return this.service.send(
+      body?.prompt ?? "",
+      body?.history ?? [],
+      body?.context,
+    );
   }
 }
