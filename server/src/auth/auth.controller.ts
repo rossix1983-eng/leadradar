@@ -9,6 +9,7 @@ import {
   Res,
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
+import { Throttle } from "@nestjs/throttler";
 import { AuthService } from "./auth.service";
 import {
   LoginDto,
@@ -49,6 +50,8 @@ export class AuthController {
 
   @Public()
   @Post("login")
+  // Stricter anti-brute-force limit: 10 attempts per minute per IP.
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
   @ApiOperation({ summary: "Connexion par email / mot de passe (+ 2FA)" })
   login(@Req() req: AuthedRequest, @Body() body: LoginDto) {
     return this.service.login(body.email, body.password, body.code, req.ip);

@@ -1,10 +1,13 @@
 import { NestFactory } from "@nestjs/core";
 import { ValidationPipe } from "@nestjs/common";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
+import helmet from "helmet";
 import { AppModule } from "./app.module";
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+  // Security headers. CSP disabled so the Swagger UI at /api/docs keeps working.
+  app.use(helmet({ contentSecurityPolicy: false }));
   app.enableCors({ origin: ["http://localhost:3000"] });
 
   // Reject unknown/invalid payloads before they reach controllers; strip
