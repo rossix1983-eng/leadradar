@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { dataClient } from "@/lib/data";
 import type { Product, Opportunity } from "@/lib/data";
@@ -8,13 +8,27 @@ import { ErrorState } from "@/components/feature/error-state";
 import { DiscoveryForm } from "./discovery-form";
 import { ProductAnalysis } from "./product-analysis";
 import { ScanResults } from "./scan-results";
+import { SavedAnalyses } from "./saved-analyses";
 
 export function DiscoveryEngine() {
   const [product, setProduct] = useState<Product | null>(null);
   const [results, setResults] = useState<Opportunity[] | null>(null);
+  const [products, setProducts] = useState<Product[]>([]);
   const [analyzing, setAnalyzing] = useState(false);
   const [scanning, setScanning] = useState(false);
+  const [rescanningId, setRescanningId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const refreshProducts = () => {
+    dataClient.discovery
+      .listProducts()
+      .then(setProducts)
+      .catch(() => {
+        /* history is non-critical; ignore load failures */
+      });
+  };
+
+  useEffect(refreshProducts, []);
 
   const handleAnalyze = async (input: { url: string; description: string }) => {
     setAnalyzing(true);
@@ -23,6 +37,7 @@ export function DiscoveryEngine() {
     try {
       const analyzed = await dataClient.discovery.analyze(input);
       setProduct(analyzed);
+      refreshProducts();
       toast.success("Offre analysée", {
         description: "Profil client idéal et mots-clés générés.",
       });
@@ -50,6 +65,22 @@ export function DiscoveryEngine() {
     }
   };
 
+  const handleRescan = async (saved: Product) => {
+    setRescanningId(saved.id);
+    setProduct(saved);
+    setError(null);
+    try {
+      const found = await dataClient.discovery.rescan(saved.id);
+      setResults(found);
+      toast.success(`${found.length} opportunités détectées`);
+    } catch {
+      setError("Le scan des plateformes a échoué. Réessayez.");
+      toast.error("Échec du scan");
+    } finally {
+      setRescanningId(null);
+    }
+  };
+
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <div className="space-y-6">
@@ -62,6 +93,11 @@ export function DiscoveryEngine() {
             scanning={scanning}
           />
         )}
+        <SavedAnalyses
+          products={products}
+          onRescan={handleRescan}
+          rescanningId={rescanningId}
+        />
       </div>
       <ScanResults results={results} scanning={scanning} />
     </div>

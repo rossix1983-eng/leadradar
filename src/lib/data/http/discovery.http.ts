@@ -9,4 +9,10 @@ export const httpDiscoveryRepository: DiscoveryRepository = {
       body: JSON.stringify(input),
     }),
   scan: () => apiFetch<Opportunity[]>("/discovery/scan", { method: "POST" }),
+  listProducts: () => apiFetch<Product[]>("/discovery/products"),
+  rescan: (productId) =>
+    apiFetch<Opportunity[]>(
+      `/discovery/products/${encodeURIComponent(productId)}/scan`,
+      { method: "POST" },
+    ),
 };

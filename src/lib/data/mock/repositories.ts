@@ -167,6 +167,16 @@ function deriveKeywords(input: { url?: string; description?: string }): string[]
   ].slice(0, 6);
 }
 
+// In-memory analysis history, mirroring the backend's persisted Product table.
+const analyzedProducts: Product[] = [];
+
+function scanResults() {
+  // Surface the highest-intent prospects as "freshly scanned" results.
+  return clone(opportunities)
+    .sort((a, b) => b.intentScore - a.intentScore)
+    .slice(0, 12);
+}
+
 const discoveryRepository: DiscoveryRepository = {
   async analyze(input) {
     const host = input.url
@@ -186,15 +196,19 @@ const discoveryRepository: DiscoveryRepository = {
       derivedICP: `Décideurs et équipes commerciales de PME/ETI évaluant une alternative à leurs outils actuels, autour de « ${host} ».`,
       intentKeywords: deriveKeywords(input),
       targetMarket: "PME & ETI B2B — équipes Sales / RevOps / Growth",
+      createdAt: new Date().toISOString(),
     };
+    analyzedProducts.unshift(product);
     return delay(product);
   },
   async scan() {
-    // Surface the highest-intent prospects as "freshly scanned" results.
-    const results = clone(opportunities)
-      .sort((a, b) => b.intentScore - a.intentScore)
-      .slice(0, 12);
-    return delay(results, 600);
+    return delay(scanResults(), 600);
+  },
+  async listProducts() {
+    return delay(clone(analyzedProducts));
+  },
+  async rescan() {
+    return delay(scanResults(), 600);
   },
 };
 

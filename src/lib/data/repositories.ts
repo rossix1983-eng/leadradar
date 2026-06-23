@@ -29,6 +29,8 @@ export interface OpportunityRepository {
 export interface DiscoveryRepository {
   analyze(input: { url?: string; description?: string }): Promise<Product>;
   scan(productId: string): Promise<Opportunity[]>;
+  listProducts(): Promise<Product[]>;
+  rescan(productId: string): Promise<Opportunity[]>;
 }
 
 export interface DashboardRepository {

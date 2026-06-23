@@ -53,6 +53,23 @@ test("discovery.analyze derives keywords from input", async () => {
   expect(product.intentKeywords.length).toBeGreaterThan(0);
 });
 
+test("discovery.analyze is recorded in the products history", async () => {
+  const product = await dataClient.discovery.analyze({
+    url: "https://history-test.io",
+  });
+  const products = await dataClient.discovery.listProducts();
+  expect(products.some((p) => p.id === product.id)).toBe(true);
+  // Most recent first.
+  expect(products[0].id).toBe(product.id);
+  expect(products[0].createdAt).toBeTruthy();
+});
+
+test("discovery.rescan returns scan results", async () => {
+  const product = await dataClient.discovery.analyze({ url: "https://acme.io" });
+  const results = await dataClient.discovery.rescan(product.id);
+  expect(results.length).toBeGreaterThan(0);
+});
+
 test("dashboard.kpis returns coherent figures", async () => {
   const kpis = await dataClient.dashboard.kpis();
   expect(kpis.prospectsDetected).toBeGreaterThan(0);
