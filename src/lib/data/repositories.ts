@@ -67,6 +67,13 @@ export interface CopilotRepository {
 export interface SettingsRepository {
   company(): Promise<Company>;
   users(): Promise<User[]>;
+  inviteUser(input: {
+    name: string;
+    email: string;
+    role: string;
+  }): Promise<User>;
+  setUserRole(id: string, role: string): Promise<User>;
+  setUserStatus(id: string, status: User["status"]): Promise<User>;
   apiKeys(): Promise<ApiKey[]>;
   // Generate a key; the full secret is returned once and never again.
   createApiKey(label: string): Promise<{ key: ApiKey; secret: string }>;

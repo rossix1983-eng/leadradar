@@ -392,13 +392,40 @@ const copilotRepository: CopilotRepository = {
 // session), mirroring the backend's database-backed writes.
 const apiKeys = clone(seedApiKeys);
 const webhooks = clone(seedWebhooks);
+const users = clone(seedUsers);
 
 const settingsRepository: SettingsRepository = {
   async company() {
     return delay(clone(seedCompany));
   },
   async users() {
-    return delay(clone(seedUsers));
+    return delay(clone(users));
+  },
+  async inviteUser(input) {
+    if (users.some((u) => u.email === input.email.trim())) {
+      throw new Error("Un utilisateur avec cet email existe déjà");
+    }
+    const user = {
+      id: newId("usr"),
+      name: input.name.trim(),
+      email: input.email.trim(),
+      role: input.role,
+      status: "invited" as const,
+    };
+    users.push(user);
+    return delay(clone(user));
+  },
+  async setUserRole(id, role) {
+    const user = users.find((u) => u.id === id);
+    if (!user) throw new Error(`Utilisateur ${id} introuvable`);
+    user.role = role;
+    return delay(clone(user));
+  },
+  async setUserStatus(id, status) {
+    const user = users.find((u) => u.id === id);
+    if (!user) throw new Error(`Utilisateur ${id} introuvable`);
+    user.status = status;
+    return delay(clone(user));
   },
   async apiKeys() {
     return delay(clone(apiKeys));
