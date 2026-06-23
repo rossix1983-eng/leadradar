@@ -1,15 +1,17 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import { Download, Search } from "lucide-react";
 import { toast } from "sonner";
 import { dataClient } from "@/lib/data";
 import type { Opportunity, PipelineStage } from "@/lib/data";
 import { useAsync } from "@/lib/hooks/use-async";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/feature/error-state";
 import { CRM_STAGES, groupByStage, filterOpportunities } from "@/lib/crm/board";
+import { opportunitiesToCsv, csvFilename } from "@/lib/crm/export";
 import { boardReminderSummary } from "@/lib/crm/reminders";
 import { KanbanColumn } from "./kanban-column";
 import { OpportunityDetail } from "./opportunity-detail";
@@ -84,6 +86,23 @@ export function KanbanBoard() {
   const grouped = groupByStage(visible);
   const reminders = boardReminderSummary(board);
 
+  const exportCsv = () => {
+    if (visible.length === 0) {
+      toast.error("Aucune opportunité à exporter");
+      return;
+    }
+    const blob = new Blob(["﻿" + opportunitiesToCsv(visible)], {
+      type: "text/csv;charset=utf-8;",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = csvFilename();
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success(`${visible.length} opportunités exportées`);
+  };
+
   return (
     <>
       <div className="space-y-4">
@@ -99,11 +118,22 @@ export function KanbanBoard() {
               aria-label="Rechercher une opportunité"
             />
           </div>
-          {query.trim() && (
-            <p className="shrink-0 text-sm text-muted-foreground">
-              {visible.length} résultat{visible.length === 1 ? "" : "s"}
-            </p>
-          )}
+          <div className="flex shrink-0 items-center gap-3">
+            {query.trim() && (
+              <p className="text-sm text-muted-foreground">
+                {visible.length} résultat{visible.length === 1 ? "" : "s"}
+              </p>
+            )}
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-2"
+              onClick={exportCsv}
+            >
+              <Download className="size-4" />
+              Exporter CSV
+            </Button>
+          </div>
         </div>
         <div className="flex h-[calc(100vh-16rem)] gap-4 overflow-x-auto pb-2">
           {CRM_STAGES.map((stage) => (
