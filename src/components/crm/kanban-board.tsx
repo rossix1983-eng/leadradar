@@ -1,13 +1,15 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Search } from "lucide-react";
 import { toast } from "sonner";
 import { dataClient } from "@/lib/data";
 import type { Opportunity, PipelineStage } from "@/lib/data";
 import { useAsync } from "@/lib/hooks/use-async";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/feature/error-state";
-import { CRM_STAGES, groupByStage } from "@/lib/crm/board";
+import { CRM_STAGES, groupByStage, filterOpportunities } from "@/lib/crm/board";
 import { boardReminderSummary } from "@/lib/crm/reminders";
 import { KanbanColumn } from "./kanban-column";
 import { OpportunityDetail } from "./opportunity-detail";
@@ -24,6 +26,7 @@ export function KanbanBoard() {
   const [dropStage, setDropStage] = useState<PipelineStage | null>(null);
   const [selected, setSelected] = useState<Opportunity | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
+  const [query, setQuery] = useState("");
 
   const board = useMemo<Opportunity[]>(
     () =>
@@ -77,14 +80,32 @@ export function KanbanBoard() {
     );
   }
 
-  const grouped = groupByStage(board);
+  const visible = filterOpportunities(board, query);
+  const grouped = groupByStage(visible);
   const reminders = boardReminderSummary(board);
 
   return (
     <>
       <div className="space-y-4">
         <RemindersBar {...reminders} />
-        <div className="flex h-[calc(100vh-12rem)] gap-4 overflow-x-auto pb-2">
+        <div className="flex items-center justify-between gap-4">
+          <div className="relative w-full max-w-sm">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Rechercher un prospect, une plateforme, un tag…"
+              className="pl-9"
+              aria-label="Rechercher une opportunité"
+            />
+          </div>
+          {query.trim() && (
+            <p className="shrink-0 text-sm text-muted-foreground">
+              {visible.length} résultat{visible.length === 1 ? "" : "s"}
+            </p>
+          )}
+        </div>
+        <div className="flex h-[calc(100vh-16rem)] gap-4 overflow-x-auto pb-2">
           {CRM_STAGES.map((stage) => (
             <KanbanColumn
               key={stage}

@@ -1,5 +1,10 @@
 import { describe, expect, test } from "vitest";
-import { CRM_STAGES, groupByStage, applyStageChange } from "./board";
+import {
+  CRM_STAGES,
+  groupByStage,
+  applyStageChange,
+  filterOpportunities,
+} from "./board";
 import type { Opportunity } from "@/lib/data";
 
 const mk = (id: string, stage: Opportunity["pipelineStage"]): Opportunity => ({
@@ -48,5 +53,35 @@ describe("applyStageChange", () => {
     const next = applyStageChange(list, "a", "demo");
     expect(next.find((o) => o.id === "a")?.pipelineStage).toBe("demo");
     expect(list.find((o) => o.id === "a")?.pipelineStage).toBe("new");
+  });
+});
+
+describe("filterOpportunities", () => {
+  const list: Opportunity[] = [
+    { ...mk("a", "new"), username: "alice", platform: "reddit" },
+    {
+      ...mk("b", "new"),
+      username: "bob",
+      platform: "youtube",
+      tags: ["youtube"],
+      messageExcerpt: "recherche prospection",
+    },
+  ];
+
+  test("empty query returns everything", () => {
+    expect(filterOpportunities(list, "")).toHaveLength(2);
+    expect(filterOpportunities(list, "   ")).toHaveLength(2);
+  });
+
+  test("matches platform/tag case-insensitively", () => {
+    const r = filterOpportunities(list, "YOUTUBE");
+    expect(r).toHaveLength(1);
+    expect(r[0].id).toBe("b");
+  });
+
+  test("matches username and message text, no match returns empty", () => {
+    expect(filterOpportunities(list, "alice")).toHaveLength(1);
+    expect(filterOpportunities(list, "prospection")).toHaveLength(1);
+    expect(filterOpportunities(list, "zzz")).toHaveLength(0);
   });
 });
