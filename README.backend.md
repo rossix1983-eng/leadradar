@@ -42,3 +42,6 @@ set `DATABASE_URL` to a Postgres connection string, and re-run
 | POST | `/opportunities/:id/tasks` | `opportunities.addTask` |
 | PATCH | `/opportunities/:id/tasks/:taskId` | `opportunities.setTaskDone` |
 | GET | `/dashboard/{kpis,trends,funnel,platforms,top-opportunities,recent-activity}` | `dashboard.*` |
+| POST | `/discovery/analyze` | analyzes an offer (AI + fallback) and **persists** it |
+| GET | `/discovery/products` | lists previously analyzed offers (most recent first) |
+| POST | `/discovery/products/:id/scan` | re-runs a scan from a saved analysis' keywords |
