@@ -1,6 +1,6 @@
 "use client";
 
-import { Radar, TrendingUp, Eye, Target, Gauge } from "lucide-react";
+import { Radar, TrendingUp, Eye, Target, Gauge, AlarmClock } from "lucide-react";
 import { dataClient } from "@/lib/data";
 import { useAsync } from "@/lib/hooks/use-async";
 import { Card, CardContent } from "@/components/ui/card";
@@ -18,8 +18,8 @@ export function KpiSection() {
 
   if (loading || !data) {
     return (
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        {Array.from({ length: 5 }).map((_, i) => (
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+        {Array.from({ length: 6 }).map((_, i) => (
           <Card key={i} className="shadow-sm">
             <CardContent className="flex items-start gap-4 p-5">
               <Skeleton className="size-10 rounded-lg" />
@@ -35,7 +35,7 @@ export function KpiSection() {
   }
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
       <KpiCard
         icon={Radar}
         accent="primary"
@@ -70,6 +70,13 @@ export function KpiSection() {
         label="Score moyen d'intention"
         value={`${formatScore(data.averageIntentScore)}/100`}
         caption="pondéré"
+      />
+      <KpiCard
+        icon={AlarmClock}
+        accent={data.pendingReminders > 0 ? "destructive" : "success"}
+        label="Rappels en retard"
+        value={formatCompactNumber(data.pendingReminders)}
+        caption="tâches à traiter"
       />
     </div>
   );

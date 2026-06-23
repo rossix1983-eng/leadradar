@@ -146,6 +146,7 @@ export interface DashboardKpis {
   monitoredConversations: number;
   salesOpportunities: number;
   averageIntentScore: number;
+  pendingReminders: number;
 }
 
 export interface TrendPoint {
