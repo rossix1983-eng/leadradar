@@ -70,6 +70,15 @@ test("discovery.rescan returns scan results", async () => {
   expect(results.length).toBeGreaterThan(0);
 });
 
+test("competitors.swot returns the four SWOT quadrants", async () => {
+  const list = await dataClient.competitors.list();
+  const swot = await dataClient.competitors.swot(list[0].id);
+  expect(swot.strengths.length).toBeGreaterThan(0);
+  expect(swot.opportunities.length).toBeGreaterThan(0);
+  expect(swot.threats.length).toBeGreaterThan(0);
+  expect(Array.isArray(swot.weaknesses)).toBe(true);
+});
+
 test("dashboard.kpis returns coherent figures", async () => {
   const kpis = await dataClient.dashboard.kpis();
   expect(kpis.prospectsDetected).toBeGreaterThan(0);

@@ -16,4 +16,9 @@ export class CompetitorsController {
     if (!c) throw new NotFoundException();
     return c;
   }
+
+  @Get(":id/swot")
+  swot(@Param("id") id: string) {
+    return this.service.swot(id);
+  }
 }

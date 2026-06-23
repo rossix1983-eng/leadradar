@@ -287,6 +287,16 @@ const competitorRepository: CompetitorRepository = {
     const found = seedCompetitors.find((c) => c.id === id);
     return delay(found ? clone(found) : null);
   },
+  async swot(id) {
+    const found = seedCompetitors.find((c) => c.id === id);
+    const c = found ?? seedCompetitors[0];
+    return delay({
+      strengths: c.strengths,
+      weaknesses: c.weaknesses,
+      opportunities: c.weaknesses.map((w) => `Exploiter : ${w}`),
+      threats: c.strengths.map((s) => `Vigilance : ${s}`),
+    });
+  },
 };
 
 function composeCopilotReply(prompt: string): string {

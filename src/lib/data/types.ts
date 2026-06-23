@@ -74,6 +74,13 @@ export interface Competitor {
   trend: "up" | "down" | "flat";
 }
 
+export interface Swot {
+  strengths: string[];
+  weaknesses: string[];
+  opportunities: string[];
+  threats: string[];
+}
+
 export interface User {
   id: string;
   name: string;
