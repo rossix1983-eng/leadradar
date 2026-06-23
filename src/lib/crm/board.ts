@@ -20,6 +20,22 @@ export function groupByStage(
   return grouped;
 }
 
+// Case-insensitive filter across the searchable fields, mirroring the backend
+// /opportunities/search. Empty query returns everything.
+export function filterOpportunities(
+  opps: Opportunity[],
+  query: string,
+): Opportunity[] {
+  const term = query.trim().toLowerCase();
+  if (!term) return opps;
+  return opps.filter((o) =>
+    [o.username, o.messageExcerpt, o.platform, ...o.tags]
+      .join(" ")
+      .toLowerCase()
+      .includes(term),
+  );
+}
+
 export function applyStageChange(
   opps: Opportunity[],
   id: string,
