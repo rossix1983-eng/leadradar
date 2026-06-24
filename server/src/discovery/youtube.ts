@@ -81,13 +81,14 @@ export function toOpportunity(
   };
 }
 
-// YouTube Data API v3 search — key-gated. Returns [] when no key is configured
-// so the scanner can include it unconditionally and simply get nothing.
+// YouTube Data API v3 search. Key comes from the caller (Integrations).
+// Returns [] when no key so the scanner can include it unconditionally.
 export async function searchYouTube(
   query: string,
   limit = 8,
+  opts: { apiKey?: string } = {},
 ): Promise<YtVideo[]> {
-  const key = process.env.YOUTUBE_API_KEY;
+  const key = opts.apiKey ?? process.env.YOUTUBE_API_KEY;
   if (!key) return [];
   const url =
     `https://www.googleapis.com/youtube/v3/search` +

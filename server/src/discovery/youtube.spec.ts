@@ -1,4 +1,9 @@
-import { parseVideos, toOpportunity, type YtVideo } from "./youtube";
+import {
+  parseVideos,
+  toOpportunity,
+  searchYouTube,
+  type YtVideo,
+} from "./youtube";
 
 const sample: YtVideo = {
   videoId: "abc123",
@@ -64,5 +69,16 @@ describe("toOpportunity", () => {
 
   test("always tags the source", () => {
     expect(opp.tags).toContain("youtube");
+  });
+});
+
+describe("searchYouTube", () => {
+  test("uses the apiKey from opts", async () => {
+    const fetchMock = jest
+      .fn()
+      .mockResolvedValue({ ok: true, json: async () => ({ items: [] }) });
+    global.fetch = fetchMock;
+    await searchYouTube("crm", 8, { apiKey: "FROM_OPTS" });
+    expect(fetchMock.mock.calls[0][0]).toContain("key=FROM_OPTS");
   });
 });

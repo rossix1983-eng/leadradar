@@ -97,12 +97,14 @@ export function toOpportunity(
 export async function searchStackExchange(
   query: string,
   limit = 8,
+  opts: { key?: string } = {},
 ): Promise<SeQuestion[]> {
   const site = process.env.STACKEXCHANGE_SITE ?? "stackoverflow";
   const url =
     `https://api.stackexchange.com/2.3/search/advanced` +
     `?order=desc&sort=activity&q=${encodeURIComponent(query)}` +
-    `&site=${encodeURIComponent(site)}&pagesize=${limit}&filter=withbody`;
+    `&site=${encodeURIComponent(site)}&pagesize=${limit}&filter=withbody` +
+    (opts.key ? `&key=${encodeURIComponent(opts.key)}` : "");
   const res = await fetch(url, {
     headers: { "User-Agent": "LeadRadar/1.0 (intent discovery)" },
   });
