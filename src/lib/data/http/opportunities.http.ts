@@ -44,4 +44,16 @@ export const httpOpportunityRepository: OpportunityRepository = {
         }),
       },
     ),
+  search: (q) =>
+    q.trim()
+      ? apiFetch<Opportunity[]>(`/opportunities/search?q=${encodeURIComponent(q)}`)
+      : Promise.resolve([]),
+  semanticSearch: (q) =>
+    q.trim()
+      ? apiFetch<Opportunity[]>(`/opportunities/semantic?q=${encodeURIComponent(q)}`)
+      : Promise.resolve([]),
+  exportAll: () =>
+    apiFetch<{ url: string; count: number }>("/opportunities/export", {
+      method: "POST",
+    }),
 };
