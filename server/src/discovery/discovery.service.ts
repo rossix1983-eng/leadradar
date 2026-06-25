@@ -6,11 +6,9 @@ import {
 } from "@nestjs/common";
 import Anthropic from "@anthropic-ai/sdk";
 import { PrismaService } from "../prisma/prisma.service";
-import {
-  serializeOpportunity,
-  type OpportunityDto,
-} from "../opportunities/opportunity.serializer";
+import { type OpportunityDto } from "../opportunities/opportunity.serializer";
 import { searchReddit, toOpportunity as redditToOpportunity } from "./reddit";
+import { getRedditToken } from "./reddit-oauth";
 import {
   searchHackerNews,
   toOpportunity as hnToOpportunity,
@@ -23,6 +21,9 @@ import {
   searchYouTube,
   toOpportunity as ytToOpportunity,
 } from "./youtube";
+import { searchX, toOpportunity as xToOpportunity } from "./x";
+import { searchWeb, toOpportunity as webToOpportunity } from "./websearch";
+import { IntegrationsService } from "../integrations/integrations.service";
 import {
   buildAnalysisPrompt,
   composeAnalysis,
@@ -43,7 +44,6 @@ import {
 } from "./product.serializer";
 import { computeNextRun, dueProducts, isValidCadence } from "./schedule";
 
-const include = { notes: true, tasks: true, activities: true } as const;
 const newId = (p: string) => `${p}-${Math.random().toString(36).slice(2, 8)}`;
 
 const MODEL = process.env.DISCOVERY_MODEL ?? "claude-opus-4-8";
@@ -58,15 +58,24 @@ const SYSTEM_PROMPT = [
 @Injectable()
 export class DiscoveryService {
   private readonly logger = new Logger("DiscoveryService");
-  private readonly client = process.env.ANTHROPIC_API_KEY
-    ? new Anthropic()
-    : null;
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly integrations: IntegrationsService,
+  ) {}
+
+  // Anthropic client built from the stored integration key, falling back to
+  // the env var for dev. Null when no key is configured.
+  private async anthropic(): Promise<Anthropic | null> {
+    const creds = await this.integrations.getCredentials("anthropic");
+    const key = creds?.apiKey ?? process.env.ANTHROPIC_API_KEY;
+    return key ? new Anthropic({ apiKey: key }) : null;
+  }
 
   async analyze(input: AnalysisInput) {
-    const fields = this.client
-      ? await this.analyzeWithClaude(input)
+    const client = await this.anthropic();
+    const fields = client
+      ? await this.analyzeWithClaude(input, client)
       : composeAnalysis(input);
     const product = {
       id: newId("prod"),
@@ -166,9 +175,9 @@ export class DiscoveryService {
 
   // LLM-backed analysis with a graceful, deterministic fallback. Never throws:
   // any API or parsing failure degrades to `composeAnalysis`.
-  private async analyzeWithClaude(input: AnalysisInput) {
+  private async analyzeWithClaude(input: AnalysisInput, client: Anthropic) {
     try {
-      const response = await this.client!.messages.create({
+      const response = await client.messages.create({
         model: MODEL,
         max_tokens: 1024,
         system: SYSTEM_PROMPT,
@@ -195,64 +204,92 @@ export class DiscoveryService {
     description?: string;
     keywords?: string[];
   }): Promise<OpportunityDto[]> {
-    // Live mode: scan real public conversations. Falls back to the seeded
-    // dataset on any failure so the endpoint never hard-fails.
-    if (process.env.DISCOVERY_LIVE) {
-      try {
-        const live = await this.scanLive(input);
-        if (live.length > 0) return live;
-      } catch (err) {
-        this.logger.error(
-          `Live scan failed, serving seeded opportunities: ${
-            err instanceof Error ? err.message : String(err)
-          }`,
-        );
-      }
-    }
-    const rows = await this.prisma.opportunity.findMany({
-      include,
-      orderBy: { intentScore: "desc" },
-      take: 12,
-    });
-    return rows.map(serializeOpportunity);
+    // Real scan only. No seeded demo data is ever returned to the user: an
+    // empty result means no real opportunity was found (or no source is
+    // configured), and the UI renders the appropriate empty state.
+    return this.scanLive(input);
   }
 
-  // Pluggable source registry. Each source maps one keyword to opportunities;
-  // adding a new platform (X, Quora, …) is just one more entry. `bestEffort`
-  // sources fail silently (anonymous APIs that block data-center traffic or
-  // are key-gated); others log a warning so failures stay visible.
-  private readonly sources: DiscoverySource[] = [
-    {
-      name: "hackernews",
-      run: async (keyword, keywords) =>
-        (await searchHackerNews(keyword, 8)).map((hit) =>
-          hnToOpportunity(hit, keywords),
-        ),
-    },
-    {
-      name: "reddit",
-      bestEffort: true,
-      run: async (keyword, keywords) =>
-        (await searchReddit(keyword, 8))
-          .filter((post) => post.id)
-          .map((post) => redditToOpportunity(post, keywords)),
-    },
-    {
-      name: "stackexchange",
-      run: async (keyword, keywords) =>
-        (await searchStackExchange(keyword, 8)).map((q) =>
-          seToOpportunity(q, keywords),
-        ),
-    },
-    {
-      name: "youtube",
-      bestEffort: true, // key-gated: returns [] without YOUTUBE_API_KEY
-      run: async (keyword, keywords) =>
-        (await searchYouTube(keyword, 8)).map((v) =>
-          ytToOpportunity(v, keywords),
-        ),
-    },
-  ];
+  // Build the active source registry from configured integrations. Hacker News
+  // and StackExchange are keyless and always included; the others are added
+  // only when their integration provides credentials. `bestEffort` sources fail
+  // silently (block data-center traffic or are key-gated); others log a warning.
+  private async buildSources(): Promise<DiscoverySource[]> {
+    const sources: DiscoverySource[] = [
+      {
+        name: "hackernews",
+        run: async (keyword, keywords) =>
+          (await searchHackerNews(keyword, 8)).map((hit) =>
+            hnToOpportunity(hit, keywords),
+          ),
+      },
+      {
+        name: "stackexchange",
+        run: async (keyword, keywords) =>
+          (await searchStackExchange(keyword, 8)).map((q) =>
+            seToOpportunity(q, keywords),
+          ),
+      },
+    ];
+
+    const reddit = await this.integrations.getCredentials("reddit");
+    if (reddit?.clientId && reddit?.clientSecret) {
+      sources.push({
+        name: "reddit",
+        bestEffort: true,
+        run: async (keyword, keywords) => {
+          const token = await getRedditToken(
+            reddit.clientId,
+            reddit.clientSecret,
+          );
+          return (await searchReddit(keyword, 8, { token }))
+            .filter((post) => post.id)
+            .map((post) => redditToOpportunity(post, keywords));
+        },
+      });
+    }
+
+    const youtube = await this.integrations.getCredentials("youtube");
+    if (youtube?.apiKey) {
+      sources.push({
+        name: "youtube",
+        bestEffort: true,
+        run: async (keyword, keywords) =>
+          (await searchYouTube(keyword, 8, { apiKey: youtube.apiKey })).map(
+            (v) => ytToOpportunity(v, keywords),
+          ),
+      });
+    }
+
+    const x = await this.integrations.getCredentials("x");
+    if (x?.bearer) {
+      sources.push({
+        name: "x",
+        bestEffort: true,
+        run: async (keyword, keywords) =>
+          (await searchX(keyword, 10, { bearer: x.bearer })).map((t) =>
+            xToOpportunity(t, keywords),
+          ),
+      });
+    }
+
+    const web = await this.integrations.getCredentials("websearch");
+    if (web?.apiKey) {
+      // Only "brave" is wired for now (searchWeb throws on any other provider),
+      // so the scan path hardcodes it. The provider choice in meta is honored by
+      // the connection test (pingProvider) and reserved for future providers.
+      sources.push({
+        name: "websearch",
+        bestEffort: true,
+        run: async (keyword, keywords) =>
+          (
+            await searchWeb(keyword, 8, { provider: "brave", apiKey: web.apiKey })
+          ).map((r) => webToOpportunity(r, keywords)),
+      });
+    }
+
+    return sources;
+  }
 
   private async scanLive(input?: {
     url?: string;
@@ -272,8 +309,9 @@ export class DiscoveryService {
       opportunities.push(dto);
     };
 
+    const sources = await this.buildSources();
     for (const keyword of keywords.slice(0, 4)) {
-      for (const source of this.sources) {
+      for (const source of sources) {
         try {
           for (const dto of await source.run(keyword, keywords)) collect(dto);
         } catch (err) {
@@ -293,18 +331,20 @@ export class DiscoveryService {
 
     // AI re-scoring: one batch call reasons over the actual messages and
     // overrides the heuristic scores. Falls back silently to the heuristic.
-    return this.client ? this.scoreWithClaude(ranked) : ranked;
+    const client = await this.anthropic();
+    return client ? this.scoreWithClaude(ranked, client) : ranked;
   }
 
   // Re-score a batch of opportunities with Claude. Never throws: any API or
   // parsing failure leaves the heuristic scores in place.
   private async scoreWithClaude(
     opps: OpportunityDto[],
+    client: Anthropic,
   ): Promise<OpportunityDto[]> {
     if (opps.length === 0) return opps;
     const items = toScorableItems(opps);
     try {
-      const response = await this.client!.messages.create({
+      const response = await client.messages.create({
         model: MODEL,
         max_tokens: 2048,
         system:

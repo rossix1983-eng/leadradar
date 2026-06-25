@@ -118,6 +118,18 @@ export interface Webhook {
   active: boolean;
 }
 
+export interface Integration {
+  id: string;
+  provider: string;
+  enabled: boolean;
+  configured: boolean;
+  maskedHint: string;
+  meta: Record<string, unknown>;
+  lastTestAt: string | null;
+  lastTestOk: boolean | null;
+  updatedAt: string;
+}
+
 export interface CopilotMessage {
   id: string;
   role: "user" | "assistant";

@@ -60,3 +60,10 @@ DISCOVERY_SCHEDULER_TICK_MS=60000           # optional, default 60s
 A production deployment would replace the `setInterval` loop with a job queue
 (RabbitMQ). The due-detection and next-run logic lives in `discovery/schedule.ts`
 and is fully unit-tested.
+
+### Semantic search (optional)
+
+Opportunities support vector-similarity search via `GET /opportunities/semantic?q=`.
+Set `QDRANT_URL=http://localhost:6333` (e.g. `docker compose up qdrant`) to back
+it with Qdrant; unset, it uses an in-memory cosine store. Embeddings are computed
+locally (no external API).

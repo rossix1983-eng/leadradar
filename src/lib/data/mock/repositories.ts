@@ -6,6 +6,7 @@ import type {
   CompetitorRepository,
   CopilotRepository,
   SettingsRepository,
+  IntegrationsRepository,
 } from "../repositories";
 import type {
   Opportunity,
@@ -18,6 +19,7 @@ import type {
   TrendPoint,
   FunnelStage,
   PlatformShare,
+  Integration,
 } from "../types";
 import {
   seedOpportunities,
@@ -469,6 +471,57 @@ const settingsRepository: SettingsRepository = {
   },
 };
 
+const mockIntegrations: Integration[] = [
+  "anthropic",
+  "reddit",
+  "youtube",
+  "x",
+  "websearch",
+].map((id) => ({
+  id,
+  provider: id,
+  enabled: false,
+  configured: false,
+  maskedHint: "",
+  meta: {},
+  lastTestAt: null,
+  lastTestOk: null,
+  updatedAt: new Date(0).toISOString(),
+}));
+
+const integrationsRepository: IntegrationsRepository = {
+  async list() {
+    return delay(mockIntegrations.map((i) => ({ ...i })));
+  },
+  async save(id, input) {
+    const i = mockIntegrations.find((x) => x.id === id);
+    if (!i) throw new Error(`Connecteur ${id} introuvable`);
+    i.enabled = input.enabled;
+    i.configured = Object.values(input.secrets).some(Boolean);
+    i.maskedHint = i.configured ? "••••demo" : "";
+    i.meta = input.meta ?? i.meta;
+    i.updatedAt = new Date().toISOString();
+    return delay({ ...i });
+  },
+  async test() {
+    return delay({ ok: true, message: "Mock : connexion simulée" });
+  },
+  async remove(id) {
+    const i = mockIntegrations.find((x) => x.id === id);
+    if (i) {
+      i.enabled = false;
+      i.configured = false;
+      i.maskedHint = "";
+    }
+    return delay(undefined);
+  },
+  async status() {
+    return delay({
+      anyConfigured: mockIntegrations.some((i) => i.enabled && i.configured),
+    });
+  },
+};
+
 export const mockDataClient: DataClient = {
   opportunities: opportunityRepository,
   discovery: discoveryRepository,
@@ -476,4 +529,5 @@ export const mockDataClient: DataClient = {
   competitors: competitorRepository,
   copilot: copilotRepository,
   settings: settingsRepository,
+  integrations: integrationsRepository,
 };

@@ -121,3 +121,14 @@ model Webhook {
   events String  @default("[]") // JSON-encoded string[]
   active Boolean
 }
+
+model Integration {
+  id         String    @id // "anthropic" | "reddit" | "youtube" | "x" | "websearch"
+  provider   String // human-readable, equals id
+  enabled    Boolean   @default(false)
+  secretEnc  String    @default("") // AES-256-GCM JSON blob of secrets
+  meta       String    @default("{}") // non-sensitive JSON (hint, search provider…)
+  lastTestAt DateTime?
+  lastTestOk Boolean?
+  updatedAt  DateTime  @updatedAt
+}

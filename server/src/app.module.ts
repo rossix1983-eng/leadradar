@@ -9,6 +9,7 @@ import { DashboardModule } from "./dashboard/dashboard.module";
 import { CompetitorsModule } from "./competitors/competitors.module";
 import { DiscoveryModule } from "./discovery/discovery.module";
 import { SettingsModule } from "./settings/settings.module";
+import { IntegrationsModule } from "./integrations/integrations.module";
 import { CopilotModule } from "./copilot/copilot.module";
 import { AuthModule } from "./auth/auth.module";
 import { AuditModule } from "./audit/audit.module";
@@ -29,6 +30,7 @@ import { LoggingInterceptor } from "./common/logging.interceptor";
     CompetitorsModule,
     DiscoveryModule,
     SettingsModule,
+    IntegrationsModule,
     CopilotModule,
   ],
   controllers: [HealthController],

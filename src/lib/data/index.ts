@@ -6,6 +6,7 @@ import { httpDashboardRepository } from "./http/dashboard.http";
 import { httpCompetitorRepository } from "./http/competitors.http";
 import { httpDiscoveryRepository } from "./http/discovery.http";
 import { httpSettingsRepository } from "./http/settings.http";
+import { httpIntegrationsRepository } from "./http/integrations.http";
 import { httpCopilotRepository } from "./http/copilot.http";
 
 const useHttp = apiBaseUrl() !== null;
@@ -21,6 +22,7 @@ export const dataClient: DataClient = useHttp
       competitors: httpCompetitorRepository,
       discovery: httpDiscoveryRepository,
       settings: httpSettingsRepository,
+      integrations: httpIntegrationsRepository,
       copilot: httpCopilotRepository,
     }
   : mockDataClient;
@@ -34,4 +36,5 @@ export type {
   CompetitorRepository,
   CopilotRepository,
   SettingsRepository,
+  IntegrationsRepository,
 } from "./repositories";

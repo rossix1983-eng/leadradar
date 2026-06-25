@@ -113,17 +113,25 @@ export function toOpportunity(
   };
 }
 
-// Reddit's public search JSON — no auth required, just a descriptive User-Agent.
+// Reddit search. With an OAuth app token it uses oauth.reddit.com (reliable
+// from data-center IPs); without one it falls back to the anonymous public
+// JSON endpoint (often blocked off-browser).
 export async function searchReddit(
   query: string,
   limit = 8,
+  opts: { token?: string } = {},
 ): Promise<RedditPost[]> {
+  const base = opts.token
+    ? "https://oauth.reddit.com/search"
+    : "https://www.reddit.com/search.json";
   const url =
-    `https://www.reddit.com/search.json?q=${encodeURIComponent(query)}` +
+    `${base}?q=${encodeURIComponent(query)}` +
     `&limit=${limit}&sort=new&type=link`;
-  const res = await fetch(url, {
-    headers: { "User-Agent": "LeadRadar/1.0 (intent discovery)" },
-  });
+  const headers: Record<string, string> = {
+    "User-Agent": "LeadRadar/1.0 (intent discovery)",
+  };
+  if (opts.token) headers.Authorization = `bearer ${opts.token}`;
+  const res = await fetch(url, { headers });
   if (!res.ok) throw new Error(`reddit search failed: ${res.status}`);
   const json = (await res.json()) as {
     data?: { children?: { data: Partial<RedditPost> }[] };
