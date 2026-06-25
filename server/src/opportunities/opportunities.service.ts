@@ -1,8 +1,8 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { serializeOpportunity, OpportunityDto } from "./opportunity.serializer";
-import { buildSearchWhere } from "./search";
 import { VectorService } from "../vector/vector.service";
+import { SearchService } from "../search/search.service";
 
 const include = { notes: true, tasks: true, activities: true } as const;
 const newId = (p: string) => `${p}-${Math.random().toString(36).slice(2, 8)}`;
@@ -34,6 +34,7 @@ export class OpportunitiesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly vector: VectorService,
+    private readonly searchSvc: SearchService,
   ) {}
 
   async list(): Promise<OpportunityDto[]> {
@@ -42,12 +43,17 @@ export class OpportunitiesService {
   }
 
   async search(q: string): Promise<OpportunityDto[]> {
+    const ids = await this.searchSvc.query(q);
+    if (ids.length === 0) return [];
     const rows = await this.prisma.opportunity.findMany({
-      where: buildSearchWhere(q),
+      where: { id: { in: ids } },
       include,
-      orderBy: { intentScore: "desc" },
     });
-    return rows.map(serializeOpportunity);
+    const byId = new Map(rows.map((o) => [o.id, o] as const));
+    return ids
+      .map((id) => byId.get(id))
+      .filter((r): r is (typeof rows)[number] => Boolean(r))
+      .map(serializeOpportunity);
   }
 
   // Vector-similarity search over opportunities. Re-indexes current rows on each
@@ -127,6 +133,14 @@ export class OpportunitiesService {
         summary: "Importé depuis Buyer Discovery",
         at: new Date(),
       },
+    });
+    await this.searchSvc.index({
+      id,
+      username: input.username,
+      messageExcerpt: input.messageExcerpt,
+      platform: input.platform,
+      tags: JSON.stringify(input.tags ?? []),
+      intentScore: input.intentScore,
     });
     const row = await this.getOrThrow(id);
     return { opportunity: serializeOpportunity(row), created: true };
