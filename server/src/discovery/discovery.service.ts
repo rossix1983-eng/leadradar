@@ -139,38 +139,51 @@ export class DiscoveryService {
     return serializeProduct(row);
   }
 
-  // Run every scheduled scan that is due, advancing its timestamps. Called by
-  // the scheduler; returns the number of products scanned. Never throws — a
-  // single product's failure is logged and skipped.
-  async runDueScans(now: Date = new Date()): Promise<number> {
+  // Ids of scheduled products whose next run is due. Pure read; the scheduler
+  // publishes one job per id.
+  async findDueProductIds(now: Date = new Date()): Promise<string[]> {
     const scheduled = await this.prisma.product.findMany({
       where: { scanCadence: { not: null } },
     });
-    const due = dueProducts(scheduled, now);
-    for (const row of due) {
-      try {
-        const product = serializeProduct(row);
-        await this.scan({
-          url: product.url,
-          description: product.description,
-          keywords: product.intentKeywords,
-        });
-        await this.prisma.product.update({
-          where: { id: row.id },
-          data: {
-            lastScanAt: now,
-            nextScanAt: computeNextRun(row.scanCadence!, now),
-          },
-        });
-      } catch (err) {
-        this.logger.error(
-          `Scheduled scan failed for ${row.id}: ${
-            err instanceof Error ? err.message : String(err)
-          }`,
-        );
-      }
+    return dueProducts(scheduled, now).map((p) => p.id);
+  }
+
+  // Run a single product's scheduled scan and advance its timestamps. Never
+  // throws — a failure is logged and swallowed so one bad product can't stall
+  // the queue.
+  async runScheduledScan(productId: string, now: Date = new Date()): Promise<void> {
+    const row = await this.prisma.product.findUnique({ where: { id: productId } });
+    if (!row || !row.scanCadence) return;
+    try {
+      const product = serializeProduct(row);
+      await this.scan({
+        url: product.url,
+        description: product.description,
+        keywords: product.intentKeywords,
+      });
+      await this.prisma.product.update({
+        where: { id: row.id },
+        data: {
+          lastScanAt: now,
+          nextScanAt: computeNextRun(row.scanCadence, now),
+        },
+      });
+    } catch (err) {
+      this.logger.error(
+        `Scheduled scan failed for ${row.id}: ${
+          err instanceof Error ? err.message : String(err)
+        }`,
+      );
     }
-    return due.length;
+  }
+
+  // Run every scheduled scan that is due, advancing its timestamps. Returns the
+  // number of products scanned. Never throws — a single product's failure is
+  // logged and skipped.
+  async runDueScans(now: Date = new Date()): Promise<number> {
+    const ids = await this.findDueProductIds(now);
+    for (const id of ids) await this.runScheduledScan(id, now);
+    return ids.length;
   }
 
   // LLM-backed analysis with a graceful, deterministic fallback. Never throws:

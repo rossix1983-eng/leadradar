@@ -57,9 +57,11 @@ DISCOVERY_SCHEDULER=1 npm run start         # enable the loop
 DISCOVERY_SCHEDULER_TICK_MS=60000           # optional, default 60s
 ```
 
-A production deployment would replace the `setInterval` loop with a job queue
-(RabbitMQ). The due-detection and next-run logic lives in `discovery/schedule.ts`
-and is fully unit-tested.
+The scheduler decides which products are due and publishes one job per product to
+a `JobQueue`. Set `RABBITMQ_URL=amqp://leadradar:leadradar@localhost:5672` (e.g.
+`docker compose up rabbitmq`) to back it with RabbitMQ's durable `leadradar.scans`
+queue; unset, jobs run inline (today's synchronous behaviour). The due-detection
+and next-run logic lives in `discovery/schedule.ts` and is fully unit-tested.
 
 ### Semantic search (optional)
 
