@@ -67,3 +67,10 @@ Opportunities support vector-similarity search via `GET /opportunities/semantic?
 Set `QDRANT_URL=http://localhost:6333` (e.g. `docker compose up qdrant`) to back
 it with Qdrant; unset, it uses an in-memory cosine store. Embeddings are computed
 locally (no external API).
+
+### Opportunity search (optional)
+
+`GET /opportunities/search?q=` runs behind a `SearchBackend` seam. Set
+`ELASTICSEARCH_URL=http://localhost:9200` (e.g. `docker compose up elasticsearch`)
+to back it with Elasticsearch; unset, it uses the Postgres `ILIKE` query. Existing
+rows are bulk-indexed into Elasticsearch on the first query after boot.

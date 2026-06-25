@@ -39,7 +39,19 @@ services:
     volumes:
       - qdrant-data:/qdrant/storage
 
+  elasticsearch:
+    image: elasticsearch:8.13.4
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+    ports:
+      - "9200:9200"
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+
 volumes:
   leadradar-postgres-data:
   leadradar-redis-data:
   qdrant-data:
+  elasticsearch-data:
