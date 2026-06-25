@@ -18,6 +18,22 @@ export function DiscoveryEngine() {
   const [scanning, setScanning] = useState(false);
   const [rescanningId, setRescanningId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [noIntegration, setNoIntegration] = useState(false);
+
+  // After an empty scan, ask the API whether any source is configured so the
+  // results panel can show "configure integrations" vs "no opportunity".
+  const resolveEmptyReason = async (found: Opportunity[]) => {
+    if (found.length > 0) {
+      setNoIntegration(false);
+      return;
+    }
+    try {
+      const { anyConfigured } = await dataClient.integrations.status();
+      setNoIntegration(!anyConfigured);
+    } catch {
+      setNoIntegration(false);
+    }
+  };
 
   const refreshProducts = () => {
     dataClient.discovery
@@ -56,6 +72,7 @@ export function DiscoveryEngine() {
     try {
       const found = await dataClient.discovery.scan(product.id);
       setResults(found);
+      await resolveEmptyReason(found);
       toast.success(`${found.length} opportunités détectées`);
     } catch {
       setError("Le scan des plateformes a échoué. Réessayez.");
@@ -84,6 +101,7 @@ export function DiscoveryEngine() {
     try {
       const found = await dataClient.discovery.rescan(saved.id);
       setResults(found);
+      await resolveEmptyReason(found);
       toast.success(`${found.length} opportunités détectées`);
     } catch {
       setError("Le scan des plateformes a échoué. Réessayez.");
@@ -112,7 +130,11 @@ export function DiscoveryEngine() {
           rescanningId={rescanningId}
         />
       </div>
-      <ScanResults results={results} scanning={scanning} />
+      <ScanResults
+        results={results}
+        scanning={scanning}
+        noIntegration={noIntegration}
+      />
     </div>
   );
 }
