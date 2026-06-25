@@ -32,6 +32,13 @@ export interface OpportunityRepository {
   importToCrm(
     opp: Opportunity,
   ): Promise<{ opportunity: Opportunity; created: boolean }>;
+  // Keyword search (backend: Elasticsearch / Postgres). Empty query → [].
+  search(q: string): Promise<Opportunity[]>;
+  // Semantic / intent search (backend: Qdrant / in-memory cosine). Empty query → [].
+  semanticSearch(q: string): Promise<Opportunity[]>;
+  // Server-side CSV export of ALL opportunities. Returns a download URL
+  // (presigned-absolute, auth-relative, or a blob: URL in mock mode) + row count.
+  exportAll(): Promise<{ url: string; count: number }>;
 }
 
 export interface DiscoveryRepository {
