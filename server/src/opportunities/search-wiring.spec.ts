@@ -1,6 +1,7 @@
 import { OpportunitiesService } from "./opportunities.service";
 import { VectorService } from "../vector/vector.service";
 import { SearchService } from "../search/search.service";
+import { StorageService } from "../storage/storage.service";
 import type { PrismaService } from "../prisma/prisma.service";
 
 function row(id: string, username: string) {
@@ -38,6 +39,7 @@ test("search returns DTOs in the id order the backend produces", async () => {
     prisma,
     new VectorService(),
     new SearchService(prisma),
+    new StorageService(),
   );
 
   const res = await service.search("anything");
@@ -53,6 +55,7 @@ test("search returns an empty list when the backend matches nothing", async () =
     prisma,
     new VectorService(),
     new SearchService(prisma),
+    new StorageService(),
   );
   expect(await service.search("nothing")).toEqual([]);
 });

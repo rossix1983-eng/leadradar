@@ -61,9 +61,22 @@ services:
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
 
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: leadradar
+      MINIO_ROOT_PASSWORD: leadradar123
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio-data:/data
+
 volumes:
   leadradar-postgres-data:
   leadradar-redis-data:
   qdrant-data:
   elasticsearch-data:
   rabbitmq-data:
+  minio-data:

@@ -1,6 +1,7 @@
 import { OpportunitiesService } from "./opportunities.service";
 import { VectorService } from "../vector/vector.service";
 import { SearchService } from "../search/search.service";
+import { StorageService } from "../storage/storage.service";
 import type { PrismaService } from "../prisma/prisma.service";
 
 function row(id: string, messageExcerpt: string) {
@@ -35,6 +36,7 @@ test("semanticSearch ranks opportunities by intent similarity", async () => {
     prisma,
     new VectorService(),
     new SearchService(prisma),
+    new StorageService(),
   );
 
   const res = await service.semanticSearch("logiciel crm de prospection", 5);
@@ -51,6 +53,7 @@ test("semanticSearch returns an empty list for a blank query", async () => {
     prisma,
     new VectorService(),
     new SearchService(prisma),
+    new StorageService(),
   );
   expect(await service.semanticSearch("   ")).toEqual([]);
 });

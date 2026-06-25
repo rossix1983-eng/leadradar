@@ -4,6 +4,7 @@ import { ThrottlerModule, ThrottlerGuard } from "@nestjs/throttler";
 import { HealthController } from "./health.controller";
 import { PrismaModule } from "./prisma/prisma.module";
 import { CacheModule } from "./cache/cache.module";
+import { StorageModule } from "./storage/storage.module";
 import { OpportunitiesModule } from "./opportunities/opportunities.module";
 import { DashboardModule } from "./dashboard/dashboard.module";
 import { CompetitorsModule } from "./competitors/competitors.module";
@@ -23,6 +24,7 @@ import { LoggingInterceptor } from "./common/logging.interceptor";
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
     PrismaModule,
     CacheModule,
+    StorageModule,
     AuthModule,
     AuditModule,
     OpportunitiesModule,

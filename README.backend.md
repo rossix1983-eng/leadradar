@@ -76,3 +76,12 @@ locally (no external API).
 `ELASTICSEARCH_URL=http://localhost:9200` (e.g. `docker compose up elasticsearch`)
 to back it with Elasticsearch; unset, it uses the Postgres `ILIKE` query. Existing
 rows are bulk-indexed into Elasticsearch on the first query after boot.
+
+### Object storage for exports (optional)
+
+`POST /opportunities/export` builds a CSV server-side and stores it via an
+`ObjectStorage` seam, returning a download URL. Set `MINIO_ENDPOINT=localhost:9000`
+with `MINIO_ACCESS_KEY`/`MINIO_SECRET_KEY` (e.g. `docker compose up minio`) to store
+in MinIO and get a presigned URL; unset, files are written under `server/.storage/`
+and served from `GET /files/:key`. The client-side CSV download stays available as
+the no-infrastructure path.
