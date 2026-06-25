@@ -36,6 +36,13 @@ export class OpportunitiesController {
     return this.service.search(q ?? "");
   }
 
+  // Declared before :id so "semantic" isn't captured as an id param.
+  @Get("semantic")
+  @ApiOperation({ summary: "Recherche sémantique d'opportunités (intention)" })
+  semantic(@Query("q") q?: string, @Query("limit") limit?: string) {
+    return this.service.semanticSearch(q ?? "", limit ? Number(limit) : 10);
+  }
+
   // Promote a discovered opportunity into the CRM pipeline.
   @Post("import")
   @ApiOperation({

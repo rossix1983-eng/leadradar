@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { serializeOpportunity, OpportunityDto } from "./opportunity.serializer";
 import { buildSearchWhere } from "./search";
+import { VectorService } from "../vector/vector.service";
 
 const include = { notes: true, tasks: true, activities: true } as const;
 const newId = (p: string) => `${p}-${Math.random().toString(36).slice(2, 8)}`;
@@ -30,7 +31,10 @@ const STAGE_LABEL: Record<string, string> = {
 
 @Injectable()
 export class OpportunitiesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly vector: VectorService,
+  ) {}
 
   async list(): Promise<OpportunityDto[]> {
     const rows = await this.prisma.opportunity.findMany({ include });
@@ -44,6 +48,29 @@ export class OpportunitiesService {
       orderBy: { intentScore: "desc" },
     });
     return rows.map(serializeOpportunity);
+  }
+
+  // Vector-similarity search over opportunities. Re-indexes current rows on each
+  // call (idempotent upsert) so the store stays in sync, then ranks by the
+  // query's semantic proximity. Backed by Qdrant when configured, in-memory
+  // cosine otherwise.
+  async semanticSearch(q: string, limit = 10): Promise<OpportunityDto[]> {
+    const term = q.trim();
+    if (!term) return [];
+    const rows = await this.prisma.opportunity.findMany({ include });
+    await this.vector.index(
+      rows.map((o) => ({
+        id: o.id,
+        text: `${o.username} ${o.platform} ${o.messageExcerpt} ${o.tags}`,
+        payload: { id: o.id },
+      })),
+    );
+    const matches = await this.vector.query(term, limit);
+    const byId = new Map(rows.map((o) => [o.id, o] as const));
+    return matches
+      .map((m) => byId.get(m.id))
+      .filter((r): r is (typeof rows)[number] => Boolean(r))
+      .map(serializeOpportunity);
   }
 
   async get(id: string): Promise<OpportunityDto | null> {
