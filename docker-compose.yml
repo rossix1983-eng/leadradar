@@ -32,6 +32,14 @@ services:
       timeout: 5s
       retries: 10
 
+  qdrant:
+    image: qdrant/qdrant:latest
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant-data:/qdrant/storage
+
 volumes:
   leadradar-postgres-data:
   leadradar-redis-data:
+  qdrant-data:
