@@ -30,6 +30,7 @@ import {
   seedWebhooks,
 } from "./seed";
 import { boardReminderSummary } from "@/lib/crm/reminders";
+import { opportunitiesToCsv } from "@/lib/crm/export";
 
 /** Simulated network latency so loading states are exercised in the UI. */
 const delay = <T>(value: T, ms = 350): Promise<T> =>
@@ -158,6 +159,41 @@ const opportunityRepository: OpportunityRepository = {
     imported.activities[0].opportunityId = imported.id;
     opportunities.push(imported);
     return delay({ opportunity: clone(imported), created: true });
+  },
+  async search(q) {
+    const term = q.trim().toLowerCase();
+    if (!term) return delay([]);
+    const matches = opportunities
+      .filter((o) =>
+        [o.username, o.messageExcerpt, o.platform, ...o.tags]
+          .join(" ")
+          .toLowerCase()
+          .includes(term),
+      )
+      .sort((a, b) => b.intentScore - a.intentScore);
+    return delay(clone(matches));
+  },
+  async semanticSearch(q) {
+    const tokenize = (s: string) =>
+      s.toLowerCase().split(/[^0-9a-zà-ÿ]+/i).filter(Boolean);
+    const queryTokens = new Set(tokenize(q));
+    if (queryTokens.size === 0) return delay([]);
+    const scored = opportunities
+      .map((o) => {
+        const docTokens = tokenize(
+          `${o.username} ${o.platform} ${o.messageExcerpt} ${o.tags.join(" ")}`,
+        );
+        const overlap = docTokens.filter((t) => queryTokens.has(t)).length;
+        return { o, overlap };
+      })
+      .filter((s) => s.overlap > 0)
+      .sort((a, b) => b.overlap - a.overlap);
+    return delay(clone(scored.map((s) => s.o)));
+  },
+  async exportAll() {
+    const csv = "﻿" + opportunitiesToCsv(opportunities);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    return delay({ url: URL.createObjectURL(blob), count: opportunities.length });
   },
 };
 

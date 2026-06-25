@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Download, Search } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { ChevronDown, Download, Search } from "lucide-react";
 import { toast } from "sonner";
 import { dataClient } from "@/lib/data";
 import type { Opportunity, PipelineStage, Platform } from "@/lib/data";
@@ -26,6 +26,14 @@ import {
 } from "@/lib/crm/board";
 import { platformLabel } from "@/lib/format";
 import { downloadOpportunitiesCsv } from "@/lib/crm/export";
+import { downloadExport } from "@/lib/crm/download";
+import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu";
 import { boardReminderSummary } from "@/lib/crm/reminders";
 import { KanbanColumn } from "./kanban-column";
 import { OpportunityDetail } from "./opportunity-detail";
@@ -45,20 +53,52 @@ export function KanbanBoard() {
   const [selected, setSelected] = useState<Opportunity | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [filters, setFilters] = useState<BoardFilters>(DEFAULT_BOARD_FILTERS);
+  const [searchMode, setSearchMode] = useState<"keyword" | "semantic">("keyword");
+  const [searchData, setSearchData] = useState<Opportunity[] | null>(null);
+  const debouncedQuery = useDebouncedValue(filters.query.trim(), 300);
+  const searchActive = debouncedQuery !== "";
   const filtersActive =
     filters.query.trim() !== "" ||
     filters.platform !== "all" ||
     filters.minScore > 0;
 
-  const board = useMemo<Opportunity[]>(
-    () =>
-      data
-        ? data.map((o) =>
-            overrides[o.id] ? { ...o, pipelineStage: overrides[o.id] } : o,
-          )
-        : [],
-    [data, overrides],
-  );
+  // Fetch server-side results when there is a (debounced) query; clear them when
+  // the box is emptied. On failure, fall back to the full board (searchData=null).
+  useEffect(() => {
+    if (!debouncedQuery) {
+      setSearchData(null);
+      return;
+    }
+    let active = true;
+    const run =
+      searchMode === "semantic"
+        ? dataClient.opportunities.semanticSearch(debouncedQuery)
+        : dataClient.opportunities.search(debouncedQuery);
+    run
+      .then((res) => {
+        if (active) setSearchData(res);
+      })
+      .catch(() => {
+        if (active) {
+          setSearchData(null);
+          toast.error("La recherche a échoué");
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [debouncedQuery, searchMode]);
+
+  // When a server search is active, the board is sourced from its results;
+  // otherwise from the loaded list. Optimistic stage overrides layer on both.
+  const board = useMemo<Opportunity[]>(() => {
+    const source = searchActive ? (searchData ?? []) : data;
+    return source
+      ? source.map((o) =>
+          overrides[o.id] ? { ...o, pipelineStage: overrides[o.id] } : o,
+        )
+      : [];
+  }, [searchActive, searchData, data, overrides]);
 
   const move = async (id: string, stage: PipelineStage) => {
     const current = board.find((o) => o.id === id);
@@ -102,17 +142,33 @@ export function KanbanBoard() {
     );
   }
 
-  const visible = applyBoardFilters(board, filters);
+  // During a server search the text query is already applied by the backend;
+  // re-running the substring filter would wrongly drop semantic (paraphrase)
+  // matches, so only the platform/score facets apply on top.
+  const visible = applyBoardFilters(
+    board,
+    searchActive ? { ...filters, query: "" } : filters,
+  );
   const grouped = groupByStage(visible);
   const reminders = boardReminderSummary(board);
 
-  const exportCsv = () => {
+  const exportView = () => {
     if (visible.length === 0) {
       toast.error("Aucune opportunité à exporter");
       return;
     }
     const count = downloadOpportunitiesCsv(visible);
     toast.success(`${count} opportunités exportées`);
+  };
+
+  const exportAllServer = async () => {
+    try {
+      const { url, count } = await dataClient.opportunities.exportAll();
+      await downloadExport(url);
+      toast.success(`${count} opportunités exportées`);
+    } catch {
+      toast.error("L'export a échoué");
+    }
   };
 
   return (
@@ -131,6 +187,31 @@ export function KanbanBoard() {
               className="pl-9"
               aria-label="Rechercher une opportunité"
             />
+          </div>
+
+          <div
+            className="inline-flex rounded-md border p-0.5"
+            role="group"
+            aria-label="Mode de recherche"
+          >
+            <Button
+              type="button"
+              size="sm"
+              variant={searchMode === "keyword" ? "secondary" : "ghost"}
+              onClick={() => setSearchMode("keyword")}
+              aria-pressed={searchMode === "keyword"}
+            >
+              Mots-clés
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={searchMode === "semantic" ? "secondary" : "ghost"}
+              onClick={() => setSearchMode("semantic")}
+              aria-pressed={searchMode === "semantic"}
+            >
+              Intention
+            </Button>
           </div>
 
           <Select
@@ -185,15 +266,23 @@ export function KanbanBoard() {
                 {visible.length} résultat{visible.length === 1 ? "" : "s"}
               </p>
             )}
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-2"
-              onClick={exportCsv}
-            >
-              <Download className="size-4" />
-              Exporter CSV
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" className="gap-2">
+                  <Download className="size-4" />
+                  Exporter
+                  <ChevronDown className="size-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={exportView}>
+                  Exporter la vue (filtrée)
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={exportAllServer}>
+                  Exporter tout (serveur)
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
         <div className="flex h-[calc(100vh-16rem)] gap-4 overflow-x-auto pb-2">

@@ -1,4 +1,4 @@
-import { test, expect } from "vitest";
+import { test, expect, vi } from "vitest";
 import { dataClient } from "@/lib/data";
 
 test("opportunities.list returns seeded prospects", async () => {
@@ -184,4 +184,42 @@ test("copilot.send replies with an assistant message", async () => {
   const reply = await dataClient.copilot.send([], "Rédige un email d'approche");
   expect(reply.role).toBe("assistant");
   expect(reply.content.length).toBeGreaterThan(0);
+});
+
+test("search filters by term across fields, ordered by intent desc", async () => {
+  const results = await dataClient.opportunities.search("crm");
+  for (const o of results) {
+    const hay = [o.username, o.messageExcerpt, o.platform, ...o.tags]
+      .join(" ")
+      .toLowerCase();
+    expect(hay).toContain("crm");
+  }
+  const scores = results.map((o) => o.intentScore);
+  expect(scores).toEqual([...scores].sort((a, b) => b - a));
+});
+
+test("search with a blank query returns nothing", async () => {
+  expect(await dataClient.opportunities.search("   ")).toEqual([]);
+});
+
+test("semanticSearch ranks a topically-related opportunity and drops unrelated ones", async () => {
+  const all = await dataClient.opportunities.list();
+  const sample = all[0];
+  const query = `${sample.username} ${sample.platform}`;
+  const results = await dataClient.opportunities.semanticSearch(query);
+  expect(results.length).toBeGreaterThan(0);
+  expect(results[0].id).toBe(sample.id);
+  expect(await dataClient.opportunities.semanticSearch("zzzqqq")).toEqual([]);
+});
+
+test("exportAll returns a blob url and the full opportunity count", async () => {
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:mock-export");
+  try {
+    const all = await dataClient.opportunities.list();
+    const res = await dataClient.opportunities.exportAll();
+    expect(res.count).toBe(all.length);
+    expect(res.url.startsWith("blob:")).toBe(true);
+  } finally {
+    vi.restoreAllMocks();
+  }
 });
