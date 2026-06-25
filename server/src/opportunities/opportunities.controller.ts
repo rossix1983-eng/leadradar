@@ -29,6 +29,12 @@ export class OpportunitiesController {
     return this.service.list();
   }
 
+  @Post("export")
+  @ApiOperation({ summary: "Exporter les opportunités en CSV (stockage objet)" })
+  exportCsv() {
+    return this.service.exportCsv();
+  }
+
   // Declared before :id so "search" isn't captured as an id param.
   @Get("search")
   @ApiOperation({ summary: "Rechercher des opportunités (texte libre)" })

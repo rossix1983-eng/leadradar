@@ -3,6 +3,8 @@ import { PrismaService } from "../prisma/prisma.service";
 import { serializeOpportunity, OpportunityDto } from "./opportunity.serializer";
 import { VectorService } from "../vector/vector.service";
 import { SearchService } from "../search/search.service";
+import { StorageService } from "../storage/storage.service";
+import { opportunitiesToCsv, csvObjectKey } from "./export-csv";
 
 const include = { notes: true, tasks: true, activities: true } as const;
 const newId = (p: string) => `${p}-${Math.random().toString(36).slice(2, 8)}`;
@@ -35,11 +37,25 @@ export class OpportunitiesService {
     private readonly prisma: PrismaService,
     private readonly vector: VectorService,
     private readonly searchSvc: SearchService,
+    private readonly storage: StorageService,
   ) {}
 
   async list(): Promise<OpportunityDto[]> {
     const rows = await this.prisma.opportunity.findMany({ include });
     return rows.map(serializeOpportunity);
+  }
+
+  // Build a CSV of all opportunities server-side, store it via ObjectStorage
+  // (MinIO when configured, local disk otherwise) and return its download URL.
+  async exportCsv(): Promise<{ url: string; count: number }> {
+    const opps = await this.list();
+    const csv = "﻿" + opportunitiesToCsv(opps);
+    const { url } = await this.storage.put(
+      csvObjectKey(),
+      csv,
+      "text/csv; charset=utf-8",
+    );
+    return { url, count: opps.length };
   }
 
   async search(q: string): Promise<OpportunityDto[]> {
