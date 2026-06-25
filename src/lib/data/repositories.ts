@@ -7,6 +7,7 @@ import type {
   Company,
   ApiKey,
   Webhook,
+  Integration,
   CopilotMessage,
   OpportunityContext,
   AuditEntry,
@@ -83,6 +84,21 @@ export interface SettingsRepository {
   auditLog(): Promise<AuditEntry[]>;
 }
 
+export interface IntegrationsRepository {
+  list(): Promise<Integration[]>;
+  save(
+    id: string,
+    input: {
+      enabled: boolean;
+      secrets: Record<string, string>;
+      meta?: Record<string, unknown>;
+    },
+  ): Promise<Integration>;
+  test(id: string): Promise<{ ok: boolean; message: string }>;
+  remove(id: string): Promise<void>;
+  status(): Promise<{ anyConfigured: boolean }>;
+}
+
 export interface DataClient {
   opportunities: OpportunityRepository;
   discovery: DiscoveryRepository;
@@ -90,4 +106,5 @@ export interface DataClient {
   competitors: CompetitorRepository;
   copilot: CopilotRepository;
   settings: SettingsRepository;
+  integrations: IntegrationsRepository;
 }
