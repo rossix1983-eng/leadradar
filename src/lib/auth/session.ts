@@ -1,5 +1,6 @@
 import { apiBaseUrl, apiFetch } from "@/lib/data/http/http";
 import { setToken, clearToken } from "./token";
+import { setLastEmail } from "./last-email";
 
 export async function signIn(
   email: string,
@@ -9,6 +10,7 @@ export async function signIn(
   const base = apiBaseUrl();
   if (!base) {
     setToken("mock-session");
+    setLastEmail(email);
     return { requires2fa: false };
   }
   const res = await fetch(`${base}/auth/login`, {
@@ -17,6 +19,8 @@ export async function signIn(
     body: JSON.stringify({ email, password, code }),
   });
   if (!res.ok) throw new Error("Identifiants invalides");
+  // Credentials accepted (token or 2FA challenge): remember the email.
+  setLastEmail(email);
   const data = (await res.json()) as {
     accessToken?: string;
     requires2fa?: boolean;
@@ -34,6 +38,7 @@ export async function signUp(
   const base = apiBaseUrl();
   if (!base) {
     setToken("mock-session");
+    setLastEmail(email);
     return;
   }
   const res = await fetch(`${base}/auth/register`, {
@@ -44,6 +49,7 @@ export async function signUp(
   if (!res.ok) throw new Error("Inscription impossible (email déjà utilisé ?)");
   const data = (await res.json()) as { accessToken: string };
   setToken(data.accessToken);
+  setLastEmail(email);
 }
 
 export function signOut(): void {

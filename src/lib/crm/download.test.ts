@@ -4,9 +4,7 @@ import { downloadExport } from "./download";
 // jsdom lacks these; stub them so the helper can run.
 beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn());
-  // @ts-expect-error jsdom URL has no createObjectURL/revokeObjectURL
   URL.createObjectURL = vi.fn(() => "blob:object-url");
-  // @ts-expect-error see above
   URL.revokeObjectURL = vi.fn();
   vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { validateLoginForm } from "@/lib/auth/validate";
 import { signIn } from "@/lib/auth/session";
+import { getLastEmail, clearLastEmail } from "@/lib/auth/last-email";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -20,6 +21,24 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [remembered, setRemembered] = useState(false);
+
+  // Pre-fill the last email used on this device so the user only types their
+  // password. Read after mount to avoid a hydration mismatch with localStorage.
+  useEffect(() => {
+    const last = getLastEmail();
+    if (last) {
+      setEmail(last);
+      setRemembered(true);
+    }
+  }, []);
+
+  const switchAccount = () => {
+    clearLastEmail();
+    setEmail("");
+    setRemembered(false);
+    setError(null);
+  };
 
   const submitCredentials = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -118,7 +137,18 @@ export default function LoginPage() {
         </div>
         <form onSubmit={submitCredentials} className="space-y-4" noValidate>
           <div className="space-y-2">
-            <Label htmlFor="email">Email professionnel</Label>
+            <div className="flex items-center justify-between">
+              <Label htmlFor="email">Email professionnel</Label>
+              {remembered && (
+                <button
+                  type="button"
+                  onClick={switchAccount}
+                  className="text-xs text-primary hover:underline"
+                >
+                  Changer de compte
+                </button>
+              )}
+            </div>
             <Input
               id="email"
               type="email"
@@ -142,6 +172,7 @@ export default function LoginPage() {
               id="password"
               type="password"
               autoComplete="current-password"
+              autoFocus={remembered}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
