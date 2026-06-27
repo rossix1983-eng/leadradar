@@ -91,10 +91,14 @@ Step "Compile LeadRadar.exe (full-stack launcher)"
 
 if ($csc -and (Test-Path "launcher\Launcher.cs")) {
     Write-Host "  csc.exe : $($csc.FullName)" -ForegroundColor DarkGray
-    & $csc.FullName /nologo /target:exe /platform:x64 /optimize `
+    # /target:winexe -> Windows GUI subsystem: no console window appears when the
+    # launcher runs. WinForms/Drawing are referenced for the tray icon + dialogs.
+    & $csc.FullName /nologo /target:winexe /platform:x64 /optimize `
         /out:"LeadRadar.exe" `
         $launcherIcon `
         /r:System.dll `
+        /r:System.Windows.Forms.dll `
+        /r:System.Drawing.dll `
         "launcher\Launcher.cs"
 
     if (Test-Path "LeadRadar.exe") {

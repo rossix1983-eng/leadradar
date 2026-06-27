@@ -44,8 +44,9 @@ yarn-error.log*
 /server/.pgdata
 /server/.setup-done
 
-# launcher (compiled binary — built from launcher/Launcher.cs)
+# launcher + installer (compiled binaries — built from launcher/Launcher.cs and LeadRadarInstaller.cs)
 /LeadRadar.exe
+/LeadRadar-Setup.exe
 
 # vercel
 .vercel
