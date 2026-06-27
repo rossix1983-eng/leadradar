@@ -10,7 +10,7 @@ using System.Threading;
 // Double-clickable .exe that starts the whole stack and opens the browser:
 //   1. embedded PostgreSQL (server `npm run db:dev`)
 //   2. first-run Prisma migrate + seed
-//   3. the NestJS API on :4000 (server `npm run start`)
+//   3. the NestJS API on :4000 (server `npm run start:prod` -> node dist/src/main.js)
 //   4. the Next.js frontend on :3000, BUILT against the API
 //
 // The frontend is (re)built whenever its API binding changes, because Next.js
@@ -81,20 +81,47 @@ class Launcher
         }
 
         // 4. API in its own window.
+        // Use start:prod (node dist/src/main.js), NOT "npm run start" (nest start):
+        // nest start is a dev command that needs tsconfig.json/src, which are not
+        // shipped in the installed build — it fails with "Could not find tsconfig.json".
         Console.WriteLine("Demarrage de l'API sur " + ApiUrl + " ...");
-        StartInNewWindow("LeadRadar - API", server, "npm run start");
+        StartInNewWindow("LeadRadar - API", server, "npm run start:prod");
         if (!WaitPort(ApiPort, 90))
             return Fail("L'API n'a pas demarre a temps.");
 
-        // 5. Build the frontend bound to the API (NEXT_PUBLIC_* is inlined here).
-        if (!EnsureFrontendBuild())
-            return Fail("La compilation de l'interface a echoue.");
+        // 5/6. Frontend.
+        // The installed build ships a self-contained Next.js standalone server
+        // (.next/standalone/server.js) with NEXT_PUBLIC_API_URL already inlined at
+        // packaging time and static/public bundled in. It needs neither a rebuild
+        // nor the root node_modules — running "next build"/"next start" there fails
+        // because the installed app has no Next.js CLI. Only in source mode (no
+        // standalone output) do we (re)build and use `next start`.
+        string standalone = Path.Combine(root, ".next", "standalone", "server.js");
+        Process front;
+        if (File.Exists(standalone))
+        {
+            Console.WriteLine("Demarrage de l'interface (standalone) sur " + FrontUrl + " ...");
+            Console.WriteLine("(Fermez cette fenetre pour arreter l'interface LeadRadar.)\n");
+            var env = new Dictionary<string, string>
+            {
+                { "PORT", FrontPort.ToString() },
+                { "HOSTNAME", "127.0.0.1" },
+                { "NEXT_PUBLIC_API_URL", ApiUrl },
+            };
+            front = StartProcess(Path.Combine(root, ".next", "standalone"), "node server.js", env);
+        }
+        else
+        {
+            // Source mode: (re)build bound to the API (NEXT_PUBLIC_* is inlined here),
+            // then start with `next start`.
+            if (!EnsureFrontendBuild())
+                return Fail("La compilation de l'interface a echoue.");
 
-        // 6. Start the frontend (same API binding) in this window.
-        Console.WriteLine("Demarrage de l'interface sur " + FrontUrl + " ...");
-        Console.WriteLine("(Fermez cette fenetre pour arreter l'interface LeadRadar.)\n");
-        var env = new Dictionary<string, string> { { "NEXT_PUBLIC_API_URL", ApiUrl } };
-        var front = StartProcess(root, "npm run start", env);
+            Console.WriteLine("Demarrage de l'interface sur " + FrontUrl + " ...");
+            Console.WriteLine("(Fermez cette fenetre pour arreter l'interface LeadRadar.)\n");
+            var env = new Dictionary<string, string> { { "NEXT_PUBLIC_API_URL", ApiUrl } };
+            front = StartProcess(root, "npm run start", env);
+        }
 
         OpenBrowserWhenReady();
 
